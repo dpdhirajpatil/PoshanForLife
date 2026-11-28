@@ -128,6 +128,19 @@ final class APIClient {
 
     // MARK: - Refresh
 
+    /// Swaps the access token for a fresh one even though the current one is
+    /// still valid. Needed when the user's role changed server-side (a Lead
+    /// converted to a Patient): the backend reads the role from the token's
+    /// `role` claim, and only a newly issued token carries the new role.
+    /// Goes through the same coordinator as the 401 path, so it can never
+    /// race a concurrent refresh and invalidate the rotated refresh token.
+    @discardableResult
+    func forceRefresh() async -> Bool {
+        await refreshCoordinator.refresh { [weak self] in
+            await self?.performRefresh() ?? false
+        }
+    }
+
     /// Talks to `/auth/refresh` with a hand-built request rather than going back
     /// through ``request(_:allowRefresh:)``. A refresh that 401s must never
     /// trigger another refresh — same reason Android gives the refresh call its

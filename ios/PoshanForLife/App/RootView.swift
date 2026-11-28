@@ -9,6 +9,7 @@ struct RootView: View {
     @EnvironmentObject private var container: AppContainer
     @EnvironmentObject private var deepLinkRouter: DeepLinkRouter
     @EnvironmentObject private var themePreferenceStore: ThemePreferenceStore
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var showingNotificationRationale = false
 
@@ -42,6 +43,14 @@ struct RootView: View {
             .sheet(isPresented: $showingNotificationRationale) {
                 NotificationPermissionRationaleView(onDecide: {})
                     .appTheme(StaffTheme.self)
+            }
+            // IOS-18: a Lead converted to a Patient server-side is only noticed
+            // by asking `users/me` again; returning to the foreground is the
+            // natural moment. No-op while signing in or signed out, so it never
+            // doubles up with `restoreSession()` on a cold launch.
+            .onChange(of: scenePhase) { phase in
+                guard phase == .active else { return }
+                Task { await authViewModel.refreshUserOnResume() }
             }
             .onChange(of: deepLinkRouter.pending) { target in
                 guard target != nil else { return }

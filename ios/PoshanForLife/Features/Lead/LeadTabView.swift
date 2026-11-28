@@ -11,7 +11,13 @@ struct LeadTabView: View {
     var body: some View {
         TabView {
             NavigationStack {
-                LeadHomeView(repository: container.leadSelfRepository)
+                LeadHomeView(
+                    repository: container.leadSelfRepository,
+                    healthTracking: container.healthTracking,
+                    goalsStore: container.goalsStore,
+                    reminders: container.reminderScheduler,
+                    healthKit: container.healthKitManager
+                )
                     .toolbar {
                         ToolbarItem(placement: .navigationBarTrailing) {
                             NotificationBellButton(

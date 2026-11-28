@@ -22,6 +22,9 @@ protocol AuthRepository: AnyObject {
     func verifyOtp(phone: String, otp: String, purpose: OtpPurpose, name: String?) async -> Result<AuthResponse, APIError>
     /// Re-reads the signed-in user from the backend.
     func loadCurrentUser() async -> Result<User, APIError>
+    /// Re-issues the token pair so the access token carries the user's current
+    /// role. See `APIClient.forceRefresh()`.
+    func refreshTokens() async -> Bool
     func logout()
 }
 
@@ -144,6 +147,10 @@ final class AuthRepositoryImpl: AuthRepository {
             userSubject.send(user)
         }
         return result
+    }
+
+    func refreshTokens() async -> Bool {
+        await client.forceRefresh()
     }
 
     func logout() {

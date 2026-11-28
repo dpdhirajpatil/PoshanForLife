@@ -68,6 +68,33 @@ final class AuthViewModel: ObservableObject {
         }
     }
 
+    /// Re-reads `users/me` each time the app returns to the foreground. This is
+    /// how the app learns a practitioner converted this Lead to a Patient
+    /// server-side: the `users.role` column flips in place, so the next
+    /// `users/me` reports PATIENT. `RootView` switches on `user.role`, so
+    /// publishing the new user re-navigates on its own.
+    ///
+    /// On a role change the token pair is also re-issued: the backend takes the
+    /// role from the access token's claim, so without this every Patient
+    /// screen would get 403s until the old token expired.
+    ///
+    /// Unlike `restoreSession()`, failure never signs anyone out: this runs on
+    /// every foreground, and a network blip while resuming shouldn't send a
+    /// user with a perfectly good session back to the login screen.
+    func refreshUserOnResume() async {
+        guard case .loggedIn(let current) = state else { return }
+        guard case .success(let fresh) = await authRepository.loadCurrentUser() else { return }
+        // The user may have signed out (or switched account) during the request.
+        guard case .loggedIn(let stillCurrent) = state, stillCurrent.id == fresh.id else { return }
+
+        if fresh.role != current.role {
+            await authRepository.refreshTokens()
+        }
+        if fresh != stillCurrent {
+            state = .loggedIn(fresh)
+        }
+    }
+
     func login() async {
         guard canSubmit else { return }
         isSubmitting = true
