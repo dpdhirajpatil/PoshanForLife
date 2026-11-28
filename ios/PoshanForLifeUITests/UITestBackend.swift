@@ -79,6 +79,33 @@ enum UITestBackend {
         _ = try await call("reports/\(id)", method: "DELETE", token: token)
     }
 
+    // MARK: Catalogue
+
+    /// Creates a published SESSION (30 min) and returns its id.
+    static func createPublishedSession(name: String, code: String, priceInr: Double, token: String) async throws -> String {
+        let json = try await call("catalogue/sessions", method: "POST", body: [
+            "name": name, "serviceCode": code, "type": "UI test",
+            "priceInr": priceInr, "durationMinutes": 30, "status": "published",
+        ], token: token)
+        guard let id = (json["data"] as? [String: Any])?["id"] as? String else {
+            throw Failure(description: "create catalogue item failed: \(json)")
+        }
+        return id
+    }
+
+    /// `type` is the plural URL segment: "programmes", "sessions", "challenges".
+    static func setCatalogueStatus(type: String, id: String, status: String, token: String) async throws {
+        let json = try await call("catalogue/\(type)/\(id)", method: "PATCH", body: ["status": status], token: token)
+        guard json["success"] as? Bool == true else {
+            throw Failure(description: "catalogue status change failed: \(json)")
+        }
+    }
+
+    /// Best effort: the backend refuses to delete an item that has assignments.
+    static func deleteCatalogueItem(type: String, id: String, token: String) async {
+        _ = try? await call("catalogue/\(type)/\(id)", method: "DELETE", token: token)
+    }
+
     // MARK: Transport
 
     private static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String? = nil) async throws -> [String: Any] {

@@ -100,6 +100,13 @@ final class PatientManagementViewModel: ObservableObject {
         reportsState = (await reportsRepository.reports(patientId: patientId)).cardState
     }
 
+    /// IOS-20: re-fetched (never inserted optimistically) after the assign
+    /// flow closes, so new rows show the server-computed end date and status.
+    func refreshProgrammes() async {
+        guard let patientId else { return }
+        programmesState = (await programmesRepository.assignments(patientId: patientId)).cardState
+    }
+
     func onNotesChange(_ text: String) {
         notesText = text
         // Editing after a save/error invalidates that indicator — back to

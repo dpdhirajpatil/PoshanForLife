@@ -4,6 +4,10 @@ protocol ProgrammesRepository: AnyObject {
     func assignments(patientId: String) async -> Result<[PatientProgramme], APIError>
     func challengeProgress(patientId: String, ppId: String) async -> Result<ChallengeProgress, APIError>
     func checkIn(patientId: String, ppId: String) async -> Result<ChallengeProgress, APIError>
+    /// IOS-20 (Practitioner/Admin): assigns a catalogue service. The backend
+    /// creates the assignment, its order and (for priced items) an activation
+    /// transaction in one DB transaction.
+    func assign(patientId: String, _ request: AssignServiceRequest) async -> Result<AssignmentReceipt, APIError>
 }
 
 /// Patient-facing reads of `patient_programmes` — the assignments a
@@ -58,5 +62,14 @@ final class ProgrammesRepositoryImpl: ProgrammesRepository {
                 body: body
             )
         )
+    }
+
+    func assign(patientId: String, _ request: AssignServiceRequest) async -> Result<AssignmentReceipt, APIError> {
+        do {
+            let endpoint = try Endpoint.json(path: "patients/\(patientId)/programmes", method: .post, body: request)
+            return await client.send(endpoint)
+        } catch {
+            return .failure(.decoding)
+        }
     }
 }

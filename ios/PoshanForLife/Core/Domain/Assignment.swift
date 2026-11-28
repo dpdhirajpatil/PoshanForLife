@@ -2,7 +2,9 @@ import Foundation
 
 /// The three things a practitioner can assign. Wire values are lowercase
 /// (`CatalogueItemType`'s `@JsonValue` label), same convention as `ReportType`.
-enum ServiceType: String, Decodable, CaseIterable {
+enum ServiceType: String, Decodable, CaseIterable, Identifiable {
+    var id: String { rawValue }
+
     case programme, session, challenge
 
     var label: String {
@@ -169,5 +171,87 @@ enum LocalDay {
         out.locale = Locale.current
         out.timeZone = TimeZone(identifier: "UTC")
         return out.string(from: date)
+    }
+}
+
+// MARK: - IOS-20: assign a service
+
+/// `POST /patients/{patientId}/programmes` body. Exactly one of the three ids
+/// is set, matching `serviceType`. `priceInr` overrides the catalogue price
+/// (pre-filled from it, so normally equal). `assignedDoctorId` is left out: a
+/// DOCTOR caller is always recorded as the assigned doctor.
+struct AssignServiceRequest: Encodable, Equatable {
+    let serviceType: String
+    var programmeId: String? = nil
+    var sessionId: String? = nil
+    var challengeId: String? = nil
+    let startDate: String
+    let priceInr: Double
+    let notes: String?
+
+    init(type: ServiceType, itemId: String, startDate: String, priceInr: Double, notes: String?) {
+        serviceType = type.rawValue
+        switch type {
+        case .programme: programmeId = itemId
+        case .session: sessionId = itemId
+        case .challenge: challengeId = itemId
+        }
+        self.startDate = startDate
+        self.priceInr = priceInr
+        self.notes = notes
+    }
+}
+
+/// What the assign call returns: the new assignment with the order the
+/// backend created alongside it (one DB transaction), used for the receipt.
+struct AssignmentReceipt: Decodable, Equatable {
+    let id: String
+    let serviceType: String?
+    let catalogueItem: ServiceRef?
+    let startDate: String?
+    let endDate: String?
+    let priceInr: Double?
+    let order: Order?
+
+    struct Order: Decodable, Equatable {
+        let id: String
+        let amountInr: Double
+        let paymentStatus: String
+        let transactions: [Transaction]?
+    }
+
+    /// Priced assignments get an activation ledger entry immediately; free
+    /// ones have none.
+    struct Transaction: Decodable, Equatable {
+        let id: String
+        let transactionId: String?
+        let invoiceNumber: String?
+        let amountInr: Double?
+    }
+}
+
+enum AssignmentDates {
+    /// Mirrors the backend's `deriveEndDate`: programme = start + weeks,
+    /// challenge = start + days, session = the start date itself. Shown on
+    /// the confirm step as the expected end; the receipt shows the server's.
+    static func expectedEnd(type: ServiceType, item: CatalogueItem, start: Date, calendar: Calendar = .current) -> Date? {
+        switch type {
+        case .programme:
+            return item.durationWeeks.flatMap { calendar.date(byAdding: .weekOfYear, value: $0, to: start) }
+        case .challenge:
+            return item.durationDays.flatMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        case .session:
+            return start
+        }
+    }
+
+    /// "yyyy-MM-dd" from the wire, as a local calendar date.
+    static func parse(_ raw: String?) -> Date? {
+        guard let raw else { return nil }
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        return formatter.date(from: raw)
     }
 }

@@ -12,6 +12,7 @@ struct CatalogueView: View {
     private let repository: CatalogueRepository
     private let isAdmin: Bool
     private let onSelect: ((CatalogueItem) -> Void)?
+    private let dismissesOnSelect: Bool
 
     @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
@@ -21,12 +22,26 @@ struct CatalogueView: View {
     @State private var pendingDelete: CatalogueItem?
     @State private var deleteErrorMessage: String?
 
-    /// `onSelect` present ⇒ picker mode: only published items, tapping a row
-    /// selects and dismisses, no status filter or admin affordances appear
-    /// regardless of `isAdmin`.
-    init(repository: CatalogueRepository, isAdmin: Bool = false, initialType: ServiceType = .programme, onSelect: ((CatalogueItem) -> Void)? = nil) {
+    /// `onSelect` present ⇒ picker mode: only published items of
+    /// `initialType`, tapping a row selects and dismisses, no status filter or
+    /// admin affordances appear regardless of `isAdmin`.
+    ///
+    /// In picker mode the type is fixed by the caller and the type selector
+    /// is hidden: `onSelect` hands back only the item, so switching type here
+    /// would send, say, a challenge's id labelled as a programme.
+    ///
+    /// `dismissesOnSelect: false` leaves dismissal to the caller, for a
+    /// multi-step flow that pushes its next step after a pick (IOS-20).
+    init(
+        repository: CatalogueRepository,
+        isAdmin: Bool = false,
+        initialType: ServiceType = .programme,
+        dismissesOnSelect: Bool = true,
+        onSelect: ((CatalogueItem) -> Void)? = nil
+    ) {
         self.repository = repository
         self.isAdmin = isAdmin
+        self.dismissesOnSelect = dismissesOnSelect
         self.onSelect = onSelect
         _viewModel = StateObject(
             wrappedValue: CatalogueViewModel(
@@ -41,15 +56,17 @@ struct CatalogueView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Type", selection: $viewModel.serviceType) {
-                ForEach(ServiceType.allCases, id: \.self) { type in
-                    Text(type.label + "s").tag(type)
+            if onSelect == nil {
+                Picker("Type", selection: $viewModel.serviceType) {
+                    ForEach(ServiceType.allCases, id: \.self) { type in
+                        Text(type.label + "s").tag(type)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
 
             content
         }
@@ -170,7 +187,7 @@ struct CatalogueView: View {
         Button {
             if let onSelect {
                 onSelect(item)
-                dismiss()
+                if dismissesOnSelect { dismiss() }
             } else if showsAdminControls {
                 editingItem = item
             }

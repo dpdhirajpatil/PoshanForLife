@@ -23,10 +23,13 @@ struct PatientDetailView: View {
     @State private var pendingCreatedReportId: String?
     @State private var createdReportId: String?
     @EnvironmentObject private var authViewModel: AuthViewModel
+    @EnvironmentObject private var container: AppContainer
+    @State private var showAssignService = false
 
-    /// IOS-19: report creation is Practitioner/Admin only. This screen is
-    /// already staff-only, but the gate is explicit, as on Android.
-    private var canCreateReports: Bool {
+    /// IOS-19/IOS-20: creating reports and assigning services are
+    /// Practitioner/Admin only. This screen is already staff-only, but the
+    /// gate is explicit, as on Android.
+    private var isStaff: Bool {
         let role = authViewModel.state.user?.role
         return role == .admin || role == .doctor
     }
@@ -86,7 +89,7 @@ struct PatientDetailView: View {
                     .disabled(viewModel.notesSaveState == .saving)
                 }
             }
-            if selectedTab == .reports && canCreateReports {
+            if selectedTab == .reports && isStaff {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         showCreateReport = true
@@ -147,6 +150,18 @@ struct PatientDetailView: View {
                 allowsCheckIn: false
             )
         }
+        // IOS-20. Refetch on every close (a cancelled flow costs one cheap
+        // read) rather than tracking whether something was assigned.
+        .sheet(isPresented: $showAssignService, onDismiss: {
+            Task { await viewModel.refreshProgrammes() }
+        }) {
+            AssignServiceFlow(
+                patientId: patientId,
+                patientName: patientName,
+                programmesRepository: programmesRepository,
+                catalogueRepository: container.catalogueRepository
+            )
+        }
         .fullScreenCover(isPresented: $showCapture) {
             CaptureView(patientId: patientId, repository: reportsRepository) {
                 showCapture = false
@@ -193,7 +208,10 @@ struct PatientDetailView: View {
             case .reports:
                 ReportsTab(viewModel: viewModel)
             case .programmes:
-                ProgrammesTab(viewModel: viewModel)
+                ProgrammesTab(
+                    viewModel: viewModel,
+                    onAssign: isStaff ? { showAssignService = true } : nil
+                )
             case .notes:
                 NotesTab(viewModel: viewModel, notesFocused: $notesFocused)
             }
@@ -403,11 +421,24 @@ private struct ReportSummaryRow: View {
 
 private struct ProgrammesTab: View {
     @ObservedObject var viewModel: PatientManagementViewModel
+    /// IOS-20: nil hides the button (Practitioner/Admin only).
+    var onAssign: (() -> Void)? = nil
     @Environment(\.appTheme) private var theme
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
+                if let onAssign {
+                    Button(action: onAssign) {
+                        Label("Assign service", systemImage: "plus.circle.fill")
+                            .font(.displayFont(.semibold, size: 15))
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .background(theme.primary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .foregroundStyle(theme.onPrimary)
+                    }
+                    .accessibilityIdentifier("assign-service")
+                    .padding(.bottom, 4)
+                }
                 switch viewModel.programmesState {
                 case .loading:
                     ForEach(0..<3, id: \.self) { _ in
