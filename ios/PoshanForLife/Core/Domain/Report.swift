@@ -3,14 +3,32 @@ import Foundation
 /// Wire values are lowercase — `"inbody"`, not `"INBODY"`. The backend accepts
 /// either casing as a *query* value (its `fromWire` uppercases first), but the
 /// values it *returns* are always lowercase, so comparisons must be too.
-enum ReportType: String, Codable {
+enum ReportType: String, Codable, CaseIterable, Identifiable {
     case inbody, lab, prescription, other
 
     static let inbodyWire = "inbody"
+
+    /// Types staff may create by hand. INBODY is deliberately absent: it only
+    /// ever comes from the camera + AI pipeline (IOS-10). The backend's
+    /// `POST /reports` would accept it, so this list is the only guard.
+    static let manualTypes: [ReportType] = [.lab, .prescription, .other]
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .inbody: return "InBody"
+        case .lab: return "Lab"
+        case .prescription: return "Prescription"
+        case .other: return "Other"
+        }
+    }
 }
 
-enum ReportStatus: String, Codable {
+enum ReportStatus: String, Codable, CaseIterable, Identifiable {
     case pending, processing, done, error
+
+    var id: String { rawValue }
 
     var label: String {
         switch self {
@@ -31,6 +49,7 @@ struct ReportListItem: Decodable, Identifiable, Equatable {
 
     var createdAt: Date? { ISO8601.date(from: createdAtRaw) }
     var parsedStatus: ReportStatus? { ReportStatus(rawValue: status) }
+    var parsedType: ReportType? { ReportType(rawValue: type) }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, type, status
@@ -99,6 +118,8 @@ struct ReportDetail: Decodable, Identifiable, Equatable {
 
     var createdAt: Date? { ISO8601.date(from: createdAtRaw) }
     var parsedStatus: ReportStatus? { ReportStatus(rawValue: status) }
+    var parsedType: ReportType? { ReportType(rawValue: type) }
+    var isInBody: Bool { parsedType == .inbody }
     var isLowConfidence: Bool { confidence?.lowercased() == "low" }
 
     private enum CodingKeys: String, CodingKey {
@@ -125,12 +146,25 @@ struct ReportUploadResponse: Decodable {
     let extractedFieldCount: Int
 }
 
-/// `PATCH /reports/{id}` body. There is no `confirmedData` field on the
-/// backend — corrections to a low-confidence AI extraction go through the
-/// same `parsedData` key the upload response first populated.
+/// `PATCH /reports/{id}` body. Every field is optional and a `nil` one is
+/// left out of the JSON, which the backend reads as "don't change it".
+///
+/// There is no `confirmedData` field on the backend (the IOS-19 prompt names
+/// one): corrections go through the same `parsedData` key the upload response
+/// first populated. Sending `parsedData` also re-writes the patient's linked
+/// health record, so only send it when the values actually changed.
 struct UpdateReportRequest: Encodable {
+    var title: String? = nil
+    var notes: String? = nil
+    var status: String? = nil
+    var parsedData: InBodyData? = nil
+}
+
+/// `POST /reports` body: a manual record with no file, for LAB, PRESCRIPTION
+/// and OTHER types. The backend stores it with status `done`.
+struct CreateReportRequest: Encodable {
+    let patientId: String
     let title: String
+    let type: String
     let notes: String?
-    let status: String? = nil
-    let parsedData: InBodyData
 }

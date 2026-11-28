@@ -42,7 +42,17 @@ struct AdminRootView: View {
                 }
             }
             .navigationDestination(for: MenuRowItem.self) { item in
-                if item.title == "Leads" {
+                if item.title == "Patients" {
+                    // Same screen as the practitioner's Patients tab; for an
+                    // admin the backend returns every patient. Wired for IOS-19:
+                    // it's an admin's only way to a patient's reports, and
+                    // report deletion is admin-only.
+                    PatientListView(
+                        patientsRepository: container.patientsRepository,
+                        reportsRepository: container.reportsRepository,
+                        programmesRepository: container.programmesRepository
+                    )
+                } else if item.title == "Leads" {
                     LeadListView(repository: container.leadsRepository)
                 } else if item.title == "Products" {
                     CatalogueView(repository: container.catalogueRepository, isAdmin: true)

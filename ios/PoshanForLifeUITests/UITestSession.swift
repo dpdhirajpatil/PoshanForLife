@@ -45,16 +45,26 @@ extension XCTestCase {
         }
 
         // Patient keeps sign-out on Profile; practitioner and admin on Settings.
+        // A tap right after launch can be swallowed while the notification
+        // rationale sheet is still animating away, which used to leave the
+        // previous test's session signed in. So retry the row tap a few times
+        // until Sign out actually shows up.
+        let signOut = app.buttons["Sign out"]
+        var row: XCUIElement?
         for label in ["Profile", "Settings"] {
-            let row = app.staticTexts[label]
-            if row.waitForExistence(timeout: 3) {
-                row.tap()
+            let candidate = app.staticTexts[label]
+            if candidate.waitForExistence(timeout: 3) {
+                row = candidate
                 break
             }
         }
-
-        let signOut = app.buttons["Sign out"]
-        guard signOut.waitForExistence(timeout: 10) else { return }
+        guard let row else { return }
+        for _ in 0..<3 where !signOut.exists {
+            if row.exists && row.isHittable { row.tap() }
+            if signOut.waitForExistence(timeout: 5) { break }
+        }
+        XCTAssertTrue(signOut.exists, "couldn't reach Sign out to end the previous session")
+        guard signOut.exists else { return }
         signOut.tap()
 
         XCTAssertTrue(

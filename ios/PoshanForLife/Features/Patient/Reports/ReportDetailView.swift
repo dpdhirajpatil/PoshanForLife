@@ -1,13 +1,29 @@
 import SwiftUI
 
+/// Report detail, shared by every role. IOS-19 adds staff-only actions,
+/// gated on the signed-in user's role (matching Android's AN-19): Edit for
+/// Practitioner/Admin, Delete for Admin only. Patients see neither.
 struct ReportDetailView: View {
 
     let reportId: String
     let repository: ReportsRepository
+    /// Called after an edit or delete, so the list that pushed this screen
+    /// can refresh.
+    var onChanged: (() -> Void)? = nil
 
+    @EnvironmentObject private var authViewModel: AuthViewModel
     @Environment(\.appTheme) private var theme
+    @Environment(\.dismiss) private var dismiss
     @State private var state: CardState<ReportDetail> = .loading
     @State private var pdfURL: URL?
+    @State private var editing: ReportDetail?
+    @State private var confirmingDelete = false
+    @State private var deleting = false
+    @State private var deleteError: String?
+
+    private var role: UserRole? { authViewModel.state.user?.role }
+    private var canEdit: Bool { role == .admin || role == .doctor }
+    private var canDelete: Bool { role == .admin }
 
     var body: some View {
         ScrollView {
@@ -26,15 +42,21 @@ struct ReportDetailView: View {
                 case .success(let report):
                     header(report)
 
-                    if let data = report.parsedData {
-                        ForEach(InBodyGroup.groups(for: data)) { group in
-                            GroupCard(group: group)
+                    if report.isInBody {
+                        if let data = report.parsedData {
+                            ForEach(InBodyGroup.groups(for: data)) { group in
+                                GroupCard(group: group)
+                            }
+                        } else {
+                            Text(emptyMessage(for: report))
+                                .font(.bodyFont(size: 14))
+                                .foregroundStyle(theme.onSurface.opacity(0.7))
                         }
-                    } else {
-                        Text(emptyMessage(for: report))
-                            .font(.bodyFont(size: 14))
-                            .foregroundStyle(theme.onSurface.opacity(0.7))
                     }
+
+                    // Non-INBODY reports have no body-composition data: the
+                    // notes are the report's content (the simpler IOS-19 layout).
+                    notesCard(report)
 
                     if let fileUrl = report.fileUrl, let url = URL(string: fileUrl) {
                         Button {
@@ -60,6 +82,85 @@ struct ReportDetailView: View {
         .sheet(item: $pdfURL) { url in
             SafariView(url: url).ignoresSafeArea()
         }
+        .toolbar {
+            if case .success(let report) = state {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    if canDelete {
+                        Button(role: .destructive) {
+                            confirmingDelete = true
+                        } label: {
+                            if deleting { ProgressView() } else { Image(systemName: "trash") }
+                        }
+                        .disabled(deleting)
+                        .accessibilityLabel("Delete report")
+                        .accessibilityIdentifier("delete-report")
+                    }
+                    if canEdit {
+                        Button("Edit") { editing = report }
+                            .disabled(deleting)
+                            .accessibilityIdentifier("edit-report")
+                    }
+                }
+            }
+        }
+        .sheet(item: $editing) { report in
+            EditReportView(report: report, repository: repository) { saved in
+                state = .success(saved)
+                onChanged?()
+            }
+        }
+        .confirmationDialog("Delete this report?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete report", role: .destructive) {
+                Task { await delete() }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently deletes the report and its file. It can't be undone.")
+        }
+        .alert(
+            "Couldn't delete the report",
+            isPresented: Binding(get: { deleteError != nil }, set: { if !$0 { deleteError = nil } })
+        ) {
+            Button("OK", role: .cancel) { deleteError = nil }
+        } message: {
+            Text(deleteError ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func notesCard(_ report: ReportDetail) -> some View {
+        let notes = report.notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !notes.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Notes")
+                    .font(.displayFont(.semibold, size: 18))
+                    .foregroundStyle(theme.onSurface)
+                Text(notes)
+                    .font(.bodyFont(size: 15))
+                    .foregroundStyle(theme.onSurface.opacity(0.85))
+                    .accessibilityIdentifier("report-notes")
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else if !report.isInBody {
+            Text("No notes on this report.")
+                .font(.bodyFont(size: 14))
+                .foregroundStyle(theme.onSurface.opacity(0.7))
+        }
+    }
+
+    private func delete() async {
+        deleting = true
+        let result = await repository.deleteReport(id: reportId)
+        deleting = false
+        switch result {
+        case .success:
+            onChanged?()
+            dismiss()
+        case .failure(let error):
+            deleteError = error.message
+        }
     }
 
     @ViewBuilder
@@ -78,6 +179,15 @@ struct ReportDetailView: View {
                 }
                 if let status = report.parsedStatus {
                     StatusBadge(status: status)
+                }
+                if let type = report.parsedType, type != .inbody {
+                    Text(type.label)
+                        .font(.bodyFont(size: 12))
+                        .foregroundStyle(theme.onSurface.opacity(0.7))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(theme.onSurface.opacity(0.08), in: Capsule())
+                        .accessibilityIdentifier("report-type")
                 }
             }
 

@@ -5,7 +5,13 @@ protocol ReportsRepository: AnyObject {
     func report(id: String) async -> Result<ReportDetail, APIError>
     func trendRecords(patientId: String) async -> Result<[HealthRecord], APIError>
     func uploadReport(patientId: String, pdfData: Data) async -> Result<ReportUploadResponse, APIError>
-    func updateReport(id: String, title: String, notes: String?, parsedData: InBodyData) async -> Result<ReportDetail, APIError>
+    /// Every report type for one patient. For staff screens: manual LAB /
+    /// PRESCRIPTION / OTHER reports never show up in `inbodyReports`.
+    func reports(patientId: String) async -> Result<[ReportListItem], APIError>
+    func updateReport(id: String, _ request: UpdateReportRequest) async -> Result<ReportDetail, APIError>
+    func createReport(_ request: CreateReportRequest) async -> Result<ReportDetail, APIError>
+    /// Hard delete (ADMIN only, enforced server-side too). Not reversible.
+    func deleteReport(id: String) async -> Result<Void, APIError>
 }
 
 final class ReportsRepositoryImpl: ReportsRepository {
@@ -27,6 +33,20 @@ final class ReportsRepositoryImpl: ReportsRepository {
                 queryItems: [
                     URLQueryItem(name: "patientId", value: patientId),
                     URLQueryItem(name: "type", value: ReportType.inbodyWire),
+                    URLQueryItem(name: "limit", value: "50"),
+                ]
+            )
+        )
+        return result.map(\.reports)
+    }
+
+    func reports(patientId: String) async -> Result<[ReportListItem], APIError> {
+        let result: Result<ReportListResponse, APIError> = await client.send(
+            Endpoint(
+                path: "reports",
+                method: .get,
+                queryItems: [
+                    URLQueryItem(name: "patientId", value: patientId),
                     URLQueryItem(name: "limit", value: "50"),
                 ]
             )
@@ -75,16 +95,29 @@ final class ReportsRepositoryImpl: ReportsRepository {
         )
     }
 
-    func updateReport(id: String, title: String, notes: String?, parsedData: InBodyData) async -> Result<ReportDetail, APIError> {
+    func updateReport(id: String, _ request: UpdateReportRequest) async -> Result<ReportDetail, APIError> {
         do {
-            let endpoint = try Endpoint.json(
-                path: "reports/\(id)",
-                method: .patch,
-                body: UpdateReportRequest(title: title, notes: notes, parsedData: parsedData)
-            )
+            let endpoint = try Endpoint.json(path: "reports/\(id)", method: .patch, body: request)
             return await client.send(endpoint)
         } catch {
             return .failure(.decoding)
         }
+    }
+
+    func createReport(_ request: CreateReportRequest) async -> Result<ReportDetail, APIError> {
+        do {
+            let endpoint = try Endpoint.json(path: "reports", method: .post, body: request)
+            return await client.send(endpoint)
+        } catch {
+            return .failure(.decoding)
+        }
+    }
+
+    /// The backend answers `{ "deleted": true }`; only success matters here.
+    func deleteReport(id: String) async -> Result<Void, APIError> {
+        let result: Result<[String: Bool], APIError> = await client.send(
+            Endpoint(path: "reports/\(id)", method: .delete)
+        )
+        return result.map { _ in () }
     }
 }

@@ -16,6 +16,20 @@ struct PatientDetailView: View {
     @FocusState private var notesFocused: Bool
     @State private var selectedTab: Section = .overview
     @State private var showCapture = false
+    // IOS-19 manual report creation. The new report's id is parked until the
+    // sheet has fully dismissed, then pushed: pushing while a sheet is still
+    // animating away is silently dropped.
+    @State private var showCreateReport = false
+    @State private var pendingCreatedReportId: String?
+    @State private var createdReportId: String?
+    @EnvironmentObject private var authViewModel: AuthViewModel
+
+    /// IOS-19: report creation is Practitioner/Admin only. This screen is
+    /// already staff-only, but the gate is explicit, as on Android.
+    private var canCreateReports: Bool {
+        let role = authViewModel.state.user?.role
+        return role == .admin || role == .doctor
+    }
 
     private enum Section: String, CaseIterable, Identifiable {
         case overview = "Overview", reports = "Reports", programmes = "Programmes", notes = "Notes"
@@ -72,6 +86,17 @@ struct PatientDetailView: View {
                     .disabled(viewModel.notesSaveState == .saving)
                 }
             }
+            if selectedTab == .reports && canCreateReports {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        showCreateReport = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("New report")
+                    .accessibilityIdentifier("create-report")
+                }
+            }
             if selectedTab == .reports {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
@@ -83,7 +108,34 @@ struct PatientDetailView: View {
             }
         }
         .navigationDestination(for: String.self) { reportId in
-            ReportDetailView(reportId: reportId, repository: reportsRepository)
+            ReportDetailView(reportId: reportId, repository: reportsRepository) {
+                Task { await viewModel.refreshReports() }
+            }
+        }
+        .navigationDestination(isPresented: Binding(
+            get: { createdReportId != nil },
+            set: { if !$0 { createdReportId = nil } }
+        )) {
+            if let createdReportId {
+                ReportDetailView(reportId: createdReportId, repository: reportsRepository) {
+                    Task { await viewModel.refreshReports() }
+                }
+            }
+        }
+        .sheet(isPresented: $showCreateReport, onDismiss: {
+            if let id = pendingCreatedReportId {
+                pendingCreatedReportId = nil
+                createdReportId = id
+            }
+        }) {
+            CreateReportView(
+                patientId: patientId,
+                patientName: patientName,
+                repository: reportsRepository
+            ) { report in
+                pendingCreatedReportId = report.id
+                Task { await viewModel.refreshReports() }
+            }
         }
         .navigationDestination(for: PatientProgramme.self) { assignment in
             ProgrammeDetailView(
@@ -318,10 +370,20 @@ private struct ReportSummaryRow: View {
                 Text(report.title)
                     .font(.bodyFont(size: 16))
                     .foregroundStyle(theme.onSurface)
-                if let date = report.createdAt {
-                    Text(date, style: .date)
-                        .font(.bodyFont(size: 12))
-                        .foregroundStyle(theme.onSurface.opacity(0.7))
+                HStack(spacing: 6) {
+                    if let type = report.parsedType, type != .inbody {
+                        Text(type.label)
+                            .font(.bodyFont(size: 12))
+                            .foregroundStyle(theme.onSurface.opacity(0.7))
+                        Text("·")
+                            .font(.bodyFont(size: 12))
+                            .foregroundStyle(theme.onSurface.opacity(0.5))
+                    }
+                    if let date = report.createdAt {
+                        Text(date, style: .date)
+                            .font(.bodyFont(size: 12))
+                            .foregroundStyle(theme.onSurface.opacity(0.7))
+                    }
                 }
             }
             Spacer(minLength: 8)

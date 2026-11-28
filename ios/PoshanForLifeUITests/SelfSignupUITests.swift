@@ -157,9 +157,9 @@ final class SelfSignupUITests: XCTestCase {
         }
 
         // Convert server-side, exactly as the practitioner portal would.
-        let admin = try await BackendAPI.login(email: "admin@poshanforlife.com", password: "Admin@123")
-        let leadId = try await BackendAPI.leadId(forEmail: email, token: admin)
-        try await BackendAPI.convertLead(id: leadId, token: admin)
+        let admin = try await UITestBackend.adminToken()
+        let leadId = try await UITestBackend.leadId(forEmail: email, token: admin)
+        try await UITestBackend.convertLead(id: leadId, token: admin)
 
         await MainActor.run {
             // Still a Lead until the app comes back to the foreground.
@@ -185,52 +185,5 @@ final class SelfSignupUITests: XCTestCase {
                 "Reports never loaded; the access token probably still carries the LEAD role"
             )
         }
-    }
-}
-
-/// Minimal admin client for arranging server-side state from a UI test.
-/// Targets the same local backend the Debug build uses.
-private enum BackendAPI {
-    static let base = URL(string: "http://localhost:8080/api/v1/")!
-
-    struct Failure: Error, CustomStringConvertible { let description: String }
-
-    static func login(email: String, password: String) async throws -> String {
-        let json = try await call("auth/login", method: "POST", body: ["email": email, "password": password])
-        guard let data = json["data"] as? [String: Any], let token = data["accessToken"] as? String else {
-            throw Failure(description: "admin login failed: \(json)")
-        }
-        return token
-    }
-
-    static func leadId(forEmail email: String, token: String) async throws -> String {
-        let query = email.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? email
-        let json = try await call("leads?search=\(query)", token: token)
-        // `GET /leads` wraps the page as `data.leads`.
-        let items = ((json["data"] as? [String: Any])?["leads"] as? [[String: Any]]) ?? []
-        guard let id = items.first(where: { ($0["email"] as? String) == email })?["id"] as? String
-                ?? items.first?["id"] as? String else {
-            throw Failure(description: "no lead found for \(email): \(json)")
-        }
-        return id
-    }
-
-    static func convertLead(id: String, token: String) async throws {
-        let json = try await call("leads/\(id)/convert", method: "POST", body: [:], token: token)
-        guard json["success"] as? Bool == true else {
-            throw Failure(description: "convert failed: \(json)")
-        }
-    }
-
-    private static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String? = nil) async throws -> [String: Any] {
-        var request = URLRequest(url: URL(string: path, relativeTo: base)!)
-        request.httpMethod = method
-        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-        let (data, _) = try await URLSession.shared.data(for: request)
-        return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
     }
 }

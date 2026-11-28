@@ -113,9 +113,11 @@ final class ReportUploadViewModel: ObservableObject {
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         switch await repository.updateReport(
             id: reportId,
-            title: title,
-            notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
-            parsedData: editedData
+            UpdateReportRequest(
+                title: title,
+                notes: trimmedNotes.isEmpty ? nil : trimmedNotes,
+                parsedData: editedData
+            )
         ) {
         case .success:
             confirmState = .saved

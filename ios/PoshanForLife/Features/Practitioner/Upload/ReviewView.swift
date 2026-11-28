@@ -34,9 +34,7 @@ struct ReviewView: View {
                         .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
 
-                ForEach(ReportFieldGroups.all) { group in
-                    FieldGroupCard(group: group, data: $viewModel.editedData)
-                }
+                EditableInBodyFieldList(data: $viewModel.editedData)
 
                 confirmSection
             }
@@ -163,89 +161,5 @@ private struct ExtractionTag: View {
                     .frame(width: 240)
             }
         }
-    }
-}
-
-// MARK: - Editable field groups
-
-private struct FieldGroupCard: View {
-    let group: FieldGroupSpec
-    @Binding var data: InBodyData
-    @Environment(\.appTheme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(group.title)
-                .font(.displayFont(.semibold, size: 18))
-                .foregroundStyle(theme.onSurface)
-                .padding(.bottom, 6)
-
-            ForEach(group.fields) { field in
-                FieldRow(spec: field, data: $data)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-}
-
-private struct FieldRow: View {
-    let spec: FieldSpec
-    @Binding var data: InBodyData
-
-    @Environment(\.appTheme) private var theme
-    @FocusState private var focused: Bool
-    @State private var isEditing = false
-    @State private var text = ""
-
-    var body: some View {
-        HStack {
-            Text(spec.label)
-                .font(.bodyFont(size: 14))
-                .foregroundStyle(theme.onSurface.opacity(0.75))
-            Spacer()
-            if isEditing {
-                TextField(spec.unit, text: $text)
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .focused($focused)
-                    .frame(width: 110)
-                    .onSubmit(commit)
-                    .onChange(of: focused) { isFocused in
-                        if !isFocused { commit() }
-                    }
-            } else {
-                Button {
-                    text = data.value(for: spec.key).map(formatted) ?? ""
-                    isEditing = true
-                    focused = true
-                } label: {
-                    Text(displayValue)
-                        .font(.displayFont(.semibold, size: 15))
-                        .foregroundStyle(theme.onSurface)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.vertical, 6)
-    }
-
-    private var displayValue: String {
-        guard let value = data.value(for: spec.key) else { return "—" }
-        let text = formatted(value)
-        return spec.unit.isEmpty ? text : "\(text) \(spec.unit)"
-    }
-
-    private func formatted(_ value: Double) -> String {
-        spec.isInt
-            ? String(Int(value))
-            : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value)
-    }
-
-    private func commit() {
-        isEditing = false
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
-        data.setValue(trimmed.isEmpty ? nil : Double(trimmed), for: spec.key)
     }
 }

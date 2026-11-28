@@ -86,17 +86,18 @@ final class PatientManagementViewModel: ObservableObject {
             notesText = patient.doctorNotes ?? ""
         }
 
-        async let reportsResult = reportsRepository.inbodyReports(patientId: patientId)
+        async let reportsResult = reportsRepository.reports(patientId: patientId)
         async let programmesResult = programmesRepository.assignments(patientId: patientId)
         reportsState = (await reportsResult).cardState
         programmesState = (await programmesResult).cardState
     }
 
-    /// Called after IOS-10's capture flow confirms a new report, so the
-    /// Reports tab reflects it without re-fetching the whole detail screen.
+    /// Called after IOS-10's capture flow confirms a new report, and after
+    /// IOS-19's create / edit / delete, so the Reports tab reflects it without
+    /// re-fetching the whole detail screen.
     func refreshReports() async {
         guard let patientId else { return }
-        reportsState = (await reportsRepository.inbodyReports(patientId: patientId)).cardState
+        reportsState = (await reportsRepository.reports(patientId: patientId)).cardState
     }
 
     func onNotesChange(_ text: String) {

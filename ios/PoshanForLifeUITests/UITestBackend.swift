@@ -1,0 +1,95 @@
+import Foundation
+
+/// Minimal backend client for arranging and cleaning up server-side state from
+/// UI tests (things a test can't reasonably do through the UI, such as a
+/// practitioner converting a lead, or deleting a report a test created).
+/// Targets the same local backend the Debug build uses.
+enum UITestBackend {
+    static let base = URL(string: "http://localhost:8080/api/v1/")!
+
+    static let adminEmail = "admin@poshanforlife.com"
+    static let seedPassword = "Admin@123"
+
+    struct Failure: Error, CustomStringConvertible { let description: String }
+
+    // MARK: Auth
+
+    struct Session { let token: String; let userId: String }
+
+    static func login(email: String, password: String = seedPassword) async throws -> Session {
+        let json = try await call("auth/login", method: "POST", body: ["email": email, "password": password])
+        guard let data = json["data"] as? [String: Any],
+              let token = data["accessToken"] as? String,
+              let user = data["user"] as? [String: Any],
+              let id = user["id"] as? String else {
+            throw Failure(description: "login failed for \(email): \(json)")
+        }
+        return Session(token: token, userId: id)
+    }
+
+    static func adminToken() async throws -> String {
+        try await login(email: adminEmail).token
+    }
+
+    // MARK: Leads
+
+    static func leadId(forEmail email: String, token: String) async throws -> String {
+        let query = email.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? email
+        let json = try await call("leads?search=\(query)", token: token)
+        // `GET /leads` wraps the page as `data.leads`.
+        let items = ((json["data"] as? [String: Any])?["leads"] as? [[String: Any]]) ?? []
+        guard let id = items.first(where: { ($0["email"] as? String) == email })?["id"] as? String
+                ?? items.first?["id"] as? String else {
+            throw Failure(description: "no lead found for \(email): \(json)")
+        }
+        return id
+    }
+
+    static func convertLead(id: String, token: String) async throws {
+        let json = try await call("leads/\(id)/convert", method: "POST", body: [:], token: token)
+        guard json["success"] as? Bool == true else {
+            throw Failure(description: "convert failed: \(json)")
+        }
+    }
+
+    // MARK: Reports
+
+    /// Creates a manual report and returns its id.
+    @discardableResult
+    static func createReport(patientId: String, title: String, type: String, notes: String? = nil, token: String) async throws -> String {
+        var body: [String: Any] = ["patientId": patientId, "title": title, "type": type]
+        if let notes { body["notes"] = notes }
+        let json = try await call("reports", method: "POST", body: body, token: token)
+        guard let id = (json["data"] as? [String: Any])?["id"] as? String else {
+            throw Failure(description: "create report failed: \(json)")
+        }
+        return id
+    }
+
+    /// Ids of a patient's reports whose title contains `titleFragment`.
+    static func reportIds(patientId: String, titleContaining titleFragment: String, token: String) async throws -> [String] {
+        let json = try await call("reports?patientId=\(patientId)&limit=100", token: token)
+        let items = ((json["data"] as? [String: Any])?["reports"] as? [[String: Any]]) ?? []
+        return items
+            .filter { ($0["title"] as? String)?.contains(titleFragment) == true }
+            .compactMap { $0["id"] as? String }
+    }
+
+    static func deleteReport(id: String, token: String) async throws {
+        _ = try await call("reports/\(id)", method: "DELETE", token: token)
+    }
+
+    // MARK: Transport
+
+    private static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String? = nil) async throws -> [String: Any] {
+        var request = URLRequest(url: URL(string: path, relativeTo: base)!)
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+    }
+}
