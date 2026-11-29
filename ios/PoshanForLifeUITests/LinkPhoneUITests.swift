@@ -97,6 +97,42 @@ final class LinkPhoneUITests: XCTestCase {
         XCTAssertTrue(element(containing: email).waitForExistence(timeout: 15), "phone login landed in a different account")
     }
 
+    /// A number that's already verified on another account can't be linked:
+    /// the backend answers ADD_PHONE with PHONE_CONFLICT at the send step, and
+    /// the form says so without advancing to the code step.
+    @MainActor
+    func testLinkingANumberOwnedByAnotherAccountIsRefused() async throws {
+        let email = "ios23-conflict-\(stamp)@example.com"
+        let password = "Link\(stamp)1"
+        // Leading 7 keeps it apart from the other phone tests' numbers.
+        let takenPhone = "7" + String(stamp.suffix(9))
+        try await UITestBackend.signUpLeadWithPhone(name: "IOS23 Owner", phone: takenPhone)
+        try await UITestBackend.signUpLead(name: "IOS23 Conflict", email: email, password: password)
+
+        signOutIfSignedIn(app)
+        signIn(app, email: email, password: password, expecting: "Profile")
+        app.tabBars.buttons["Profile"].tap()
+        let link = app.buttons["link-phone"]
+        XCTAssertTrue(link.waitForExistence(timeout: 15))
+        link.tap()
+
+        let field = app.textFields["phoneField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(takenPhone)
+        app.buttons["Send code"].tap()
+
+        XCTAssertTrue(app.staticTexts["That number belongs to another account"].waitForExistence(timeout: 15),
+                      "no conflict message for a number owned by another account")
+        XCTAssertFalse(app.textFields["otpField"].exists, "a conflicting number must not reach the code step")
+        snapshot("ios23-04-phone-conflict")
+
+        // Nothing was linked: back on Profile the link row is still offered.
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(app.buttons["link-phone"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "profile-phone").firstMatch.exists)
+    }
+
     /// `LabeledContent` reads as one element ("Email, x@y"), so match on a fragment.
     private func element(containing text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch

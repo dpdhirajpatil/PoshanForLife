@@ -6,16 +6,60 @@ Roles: Patient, Practitioner (DOCTOR), Admin, Lead. 15 ViewModels,
 
 ## 1. Today
 
-- **UI tests only**: `PoshanForLifeUITests`, 14 classes, 23 tests. They
+- **UI tests only**: `PoshanForLifeUITests`, 19 classes, 38 tests. They
   drive the real app and attach screenshots. Covered journeys: sign-in and
-  dashboard, appearance, appointments, badges, catalogue, documents,
-  HealthKit sync, lead management, live session, patient management,
-  programmes, push notifications, report upload, self sign-up.
+  dashboard, appearance, appointments, assign service, badges, catalogue,
+  documents, HealthKit sync, lead management, link phone, live session,
+  orders, patient management, products, programmes, push notifications,
+  report editing, report upload, self sign-up (incl. lead gamification and
+  the Lead → Patient conversion). Per-feature map for IOS-18 to IOS-23: §1a.
 - They need a backend on `localhost:8080` and the hand-made test accounts,
   so they cannot run in CI as they are.
 - **No unit test target.** All `Core/` logic (networking, decoding, token
   refresh, storage) is tested only through the UI, if at all.
 - The `PoshanForLife-Staging` scheme has no test action.
+
+## 1a. Feature coverage: IOS-18 to IOS-23
+
+Automated UI tests, all against the local backend (Debug) with the dev OTP
+bypass `000000`. Server-side setup and cleanup go through `UITestBackend`.
+
+| Prompt | Feature | Test (class › method) | What it proves |
+|---|---|---|---|
+| IOS-18 | Lead home: today's summary + health tip | `SelfSignupUITests` › `assertOnLeadHome` (every sign-up test) | "Today" summary and "Health tip" card render under the CTA; lead gets the 5-tab bar, not the patient one |
+| IOS-18 | Role upgrade on resume | `SelfSignupUITests` › `testConvertedLeadBecomesPatientOnResume` | Lead converted server-side becomes a Patient on the next foreground; token re-issued (Patient-only `GET /reports` loads) |
+| IOS-19 | Manual report create + edit | `ReportEditingUITests` › `testPractitionerCreatesAndEditsManualReport` | Practitioner creates a manual report, edits title/notes, changes persist |
+| IOS-19 | Admin delete | `ReportEditingUITests` › `testAdminDeletesReportAfterConfirming` | Delete needs confirmation; report disappears |
+| IOS-19 | InBody correction | `ReportEditingUITests` › `testInBodyEditUsesSharedFieldListAndSavesCorrection` | Edit form uses the shared InBody field list; corrected value saves |
+| IOS-19 | Patient is read-only | `ReportEditingUITests` › `testPatientSeesNoEditOrDelete` | No edit/delete controls for a patient |
+| IOS-20 | Assign session with price override | `AssignServiceUITests` › `testAssignSessionWithPriceOverrideShowsReceipt` | Picker → override price → receipt shows the overridden amount |
+| IOS-20 | Unpublished item | `AssignServiceUITests` › `testUnpublishedItemShowsInlineErrorAndReturnsToPicker` | Item unpublished mid-flow → inline error, back to the picker |
+| IOS-21 | Admin product management | `ProductsUITests` › `testAdminAddsProductInNewSegmentPublishesAndDeletes` | New segment, new product, image, publish, delete |
+| IOS-21 | Patient browse | `ProductsUITests` › `testPatientBrowsesPublishedProductsReadOnly` | Only published products; no admin actions |
+| IOS-21 | Practitioner + Lead browse | `ProductsUITests` › `testPractitionerAndLeadBrowseReadOnly` | Read-only for both; Lead reaches it from its Products tab |
+| IOS-21 | Catalogue entry point moved | `CatalogueUITests` (3 tests) | Catalogue opens from its own "Catalogue" row; admin CRUD, practitioner read-only |
+| IOS-22 | Streak chip, ring, badges, check-in | `SelfSignupUITests` › `testEmailSignupLandsOnLeadHomeAndRequestsConsultation` | 0 → 1 day streak, ring 0% → 14%, streak badge locked → earned, 30-day badge stays locked |
+| IOS-22 | Conversion welcome, exactly once | `SelfSignupUITests` › `testConvertedLeadBecomesPatientOnResume` | Welcome before the Patient tabs; not shown again on a later resume or sign-in |
+| IOS-23 | Link a phone from Profile | `LinkPhoneUITests` › `testLeadLinksPhoneFromProfileThenSignsInWithIt` | Wrong code stays on the code step; right code links; Profile shows the number; phone login reaches the same account |
+| IOS-23 | Number owned by another account | `LinkPhoneUITests` › `testLinkingANumberOwnedByAnotherAccountIsRefused` | PHONE_CONFLICT at send: "That number belongs to another account", no code step, nothing linked |
+
+Run just these:
+
+```bash
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild test \
+  -project ios/PoshanForLife.xcodeproj -scheme PoshanForLife \
+  -destination 'id=<simulator-udid>' \
+  -only-testing:PoshanForLifeUITests/SelfSignupUITests \
+  -only-testing:PoshanForLifeUITests/ReportEditingUITests \
+  -only-testing:PoshanForLifeUITests/AssignServiceUITests \
+  -only-testing:PoshanForLifeUITests/ProductsUITests \
+  -only-testing:PoshanForLifeUITests/CatalogueUITests \
+  -only-testing:PoshanForLifeUITests/LinkPhoneUITests
+```
+
+Not yet covered (unit level, needs the §4 test target): `ConversionWelcomeStore`
+per-user flag, `PhoneAuthViewModel` link-mode error mapping, `ProductsRepository`
+multipart upload request shape.
 
 ## 2. Tools
 

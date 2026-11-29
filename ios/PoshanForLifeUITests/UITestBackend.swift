@@ -39,6 +39,17 @@ enum UITestBackend {
         }
     }
 
+    /// Phone (OTP) self-signup: a LEAD whose verified phone is `phone`.
+    /// Relies on the local/dev fixed code 000000.
+    static func signUpLeadWithPhone(name: String, phone: String) async throws {
+        _ = try await call("auth/otp/request", method: "POST", body: ["phone": phone, "purpose": "SIGNUP"])
+        let json = try await call("auth/otp/verify", method: "POST",
+                                  body: ["phone": phone, "otp": "000000", "purpose": "SIGNUP", "name": name])
+        guard json["success"] as? Bool == true else {
+            throw Failure(description: "phone signup failed for \(phone): \(json)")
+        }
+    }
+
     // MARK: Leads
 
     static func leadId(forEmail email: String, token: String) async throws -> String {
