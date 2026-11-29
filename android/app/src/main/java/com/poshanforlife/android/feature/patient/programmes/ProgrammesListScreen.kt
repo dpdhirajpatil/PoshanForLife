@@ -154,7 +154,7 @@ private fun ProgrammeCard(programme: PatientProgrammeDto, onClick: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    programme.assignedDoctor?.let {
+                    programme.assignedPractitioner?.let {
                         Text(
                             text = "with ${it.name}",
                             style = MaterialTheme.typography.bodyMedium,

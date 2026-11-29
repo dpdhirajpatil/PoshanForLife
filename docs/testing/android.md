@@ -1,7 +1,7 @@
 # Android app test plan
 
 Kotlin, Jetpack Compose, Hilt, Retrofit + kotlinx.serialization, Room.
-Four roles: Patient, Practitioner (DOCTOR), Admin, Lead.
+Four roles: Patient, Practitioner (PRACTITIONER), Admin, Lead.
 39 ViewModels, 14 repositories.
 
 ## 1. Today
@@ -96,7 +96,7 @@ Turbine (`Loading` → `Success`/`Empty`/`Error`), plus one-off events.
 | Appointments, Schedule, RequestConsultation | Slots; book; cancel; practitioner completes; video join window |
 | Badges | Earned and locked; **empty list shows the empty message** (regression: blank screen) |
 | Notifications, NotificationPermission | List, mark read; permission rationale shown once |
-| PatientManagement, AssignService, ConvertToPatient | Doctor's patient list and search; assign programme; convert lead |
+| PatientManagement, AssignService, ConvertToPatient | Practitioner's patient list and search; assign programme; convert lead |
 | Leads, LeadHome | Stage change; activity; follow-up; streak check-in once per day |
 | Catalogue, CatalogueItemForm | Browse; admin create/edit/delete; validation (e.g. `durationWeeks` required for programmes) |
 | Products, ProductDetail, ProductForm, SegmentManagement | Published-only for non-admins; form validation; image upload |

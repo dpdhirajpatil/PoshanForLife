@@ -28,7 +28,7 @@ const ORDER_STATUSES: OrderStatus[] = ['active', 'completed', 'deactivated'];
 const PAYMENT_STATUSES: OrderPaymentStatus[] = ['paid', 'unpaid', 'pending'];
 
 /**
- * Orders list. DOCTOR users are scoped to their own patients server-side —
+ * Orders list. PRACTITIONER users are scoped to their own patients server-side —
  * the page is identical for both roles. Orders are never created here; they
  * come from the patient "Assign a service" flow.
  */

@@ -7,7 +7,7 @@ import com.poshanforlife.api.dto.CreateAppointmentRequest;
 import com.poshanforlife.api.dto.UpdateAppointmentRequest;
 import com.poshanforlife.api.dto.UserRefDto;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.AppointmentService;
 import jakarta.validation.Valid;
@@ -35,7 +35,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/appointments")
 @RequiredArgsConstructor
-@AdminOrDoctorOrPatient
+@AdminOrPractitionerOrPatient
 public class AppointmentController {
 
     private final AppointmentService appointmentService;

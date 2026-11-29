@@ -6,7 +6,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface TransactionApi {
-    /** userId ("practitioner" in the UI) is ADMIN-only — silently ignored server-side for a DOCTOR caller. */
+    /** userId ("practitioner" in the UI) is ADMIN-only — silently ignored server-side for a PRACTITIONER caller. */
     @GET("api/v1/transactions")
     suspend fun list(
         @Query("search") search: String? = null,

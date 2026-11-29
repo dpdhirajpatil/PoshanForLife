@@ -21,7 +21,7 @@ import { AppointmentsService } from './appointments.service';
 type ScheduleView = 'day' | 'week';
 
 /**
- * A practitioner's own day/week schedule — DOCTOR is hard-scoped server-side
+ * A practitioner's own day/week schedule — PRACTITIONER is hard-scoped server-side
  * to their own appointments, so no practitioner filter is needed here (that's
  * the admin overview's job). Calendar-style, but hand-rolled (no calendar
  * library dependency) — a vertical time list for day view, a 7-column

@@ -6,7 +6,7 @@ import com.poshanforlife.api.entity.PatientBadge;
 import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.BadgeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.PatientBadgeRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import com.poshanforlife.api.security.AuthenticatedUser;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  * The full badge catalog annotated per-patient (earned + locked, so the
  * client can render unearned ones grayed-out) — mirrors
  * PatientProgrammeService's exact access-scoping rules (PATIENT self-only,
- * 404 not 403 on mismatch; DOCTOR scoped to their assigned patients).
+ * 404 not 403 on mismatch; PRACTITIONER scoped to their assigned patients).
  */
 @Service
 @RequiredArgsConstructor
@@ -34,7 +34,7 @@ public class PatientBadgeService {
     private final BadgeRepository badgeRepository;
     private final PatientBadgeRepository patientBadgeRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
 
     @Transactional(readOnly = true)
     public List<PatientBadgeStatusDto> listForPatient(UUID patientId, AuthenticatedUser caller) {
@@ -59,8 +59,8 @@ public class PatientBadgeService {
         if (caller.role() == Role.PATIENT && !patientId.toString().equals(caller.id())) {
             throw new ResourceNotFoundException("Patient", patientId);
         }
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                         UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }

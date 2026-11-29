@@ -11,7 +11,7 @@ import { ApiError } from '../../core/models/api-response.model';
 import { PatientDetail, ageFrom } from '../../core/models/patient.model';
 import { ToastService } from '../../core/services/toast.service';
 import { openSidePanel } from '../../shared/side-panel';
-import { AssignedDoctorsPanelComponent } from '../assignments/assigned-doctors-panel.component';
+import { AssignedPractitionersPanelComponent } from '../assignments/assigned-practitioners-panel.component';
 import { HealthRecordsPanelComponent } from './health-records-panel.component';
 import { PatientReportsPanelComponent } from './patient-reports-panel.component';
 import { PatientFormDialogComponent } from './patient-form-dialog.component';
@@ -36,7 +36,7 @@ import { PatientsService } from './patients.service';
     MatButtonModule,
     MatDialogModule,
     MatProgressSpinnerModule,
-    AssignedDoctorsPanelComponent,
+    AssignedPractitionersPanelComponent,
     PatientProgrammesPanelComponent,
     HealthRecordsPanelComponent,
     PatientReportsPanelComponent,
@@ -70,8 +70,8 @@ import { PatientsService } from './patients.service';
             @if (age(p) !== null) {
               <span>· {{ age(p) }} years</span>
             }
-            @if (p.assignedDoctors.length) {
-              <span>· Doctor: {{ doctorNames(p) }}</span>
+            @if (p.assignedPractitioners.length) {
+              <span>· Practitioner: {{ practitionerNames(p) }}</span>
             }
           </div>
         </div>
@@ -107,9 +107,9 @@ import { PatientsService } from './patients.service';
               </mat-card>
             </div>
 
-            <app-assigned-doctors-panel
+            <app-assigned-practitioners-panel
               [patientId]="p.id"
-              [fallbackDoctors]="p.assignedDoctors"
+              [fallbackPractitioners]="p.assignedPractitioners"
               (changed)="reload()"
             />
 
@@ -262,15 +262,15 @@ export class PatientDetailPageComponent implements OnInit {
     this.load(this.id());
   }
 
-  /** Re-fetch after assignment changes so the header doctor list stays fresh. */
+  /** Re-fetch after assignment changes so the header practitioner list stays fresh. */
   protected reload(): void {
     this.load(this.id());
   }
 
   protected age = (p: PatientDetail) => ageFrom(p.dateOfBirth);
 
-  protected doctorNames(p: PatientDetail): string {
-    return p.assignedDoctors.map((d) => d.name).join(', ');
+  protected practitionerNames(p: PatientDetail): string {
+    return p.assignedPractitioners.map((d) => d.name).join(', ');
   }
 
   protected latest() {

@@ -10,7 +10,7 @@ import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.PatientProfileRepository;
 import com.poshanforlife.api.repository.UserRepository;
@@ -47,17 +47,17 @@ class HealthRecordServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private PatientProfileRepository patientProfileRepository;
 
     private HealthRecordService healthRecordService;
 
-    private User doctor;
+    private User practitioner;
     private User patient;
     private User otherPatient;
     private User lead;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
     private AuthenticatedUser patientCaller;
     private AuthenticatedUser leadCaller;
     private AuthenticatedUser adminCaller;
@@ -68,13 +68,13 @@ class HealthRecordServiceTest {
     @BeforeEach
     void setUp() {
         healthRecordService = new HealthRecordService(healthRecordRepository, userRepository,
-                doctorPatientRepository, patientProfileRepository);
+                practitionerPatientRepository, patientProfileRepository);
 
-        doctor = newUser("Dr Priya", Role.DOCTOR);
+        practitioner = newUser("Dr Priya", Role.PRACTITIONER);
         patient = newUser("Pat Kumar", Role.PATIENT);
         otherPatient = newUser("Someone Else", Role.PATIENT);
         lead = newUser("Prospective Lead", Role.LEAD);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
         patientCaller = new AuthenticatedUser(patient.getId().toString(), "patient@poshan.test", Role.PATIENT);
         leadCaller = new AuthenticatedUser(lead.getId().toString(), "lead@poshan.test", Role.LEAD);
         adminCaller = new AuthenticatedUser(UUID.randomUUID().toString(), "admin@poshan.test", Role.ADMIN);
@@ -138,22 +138,22 @@ class HealthRecordServiceTest {
     }
 
     @Test
-    void doctorCannotReadUnassignedPatientsHealthRecords_returns403() {
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+    void practitionerCannotReadUnassignedPatientsHealthRecords_returns403() {
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> healthRecordService.list(patient.getId(), doctorCaller, null, null, Set.of()))
+        assertThatThrownBy(() -> healthRecordService.list(patient.getId(), practitionerCaller, null, null, Set.of()))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void doctorCanReadAssignedPatientsHealthRecords() {
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+    void practitionerCanReadAssignedPatientsHealthRecords() {
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(true);
         when(healthRecordRepository.findByPatientIdOrderByRecordDateAsc(patient.getId()))
                 .thenReturn(List.of());
 
-        List<HealthRecordDto> result = healthRecordService.list(patient.getId(), doctorCaller, null, null, Set.of());
+        List<HealthRecordDto> result = healthRecordService.list(patient.getId(), practitionerCaller, null, null, Set.of());
 
         assertThat(result).isEmpty();
     }
@@ -252,7 +252,7 @@ class HealthRecordServiceTest {
 
         UpsertHealthRecordResponseDto result = healthRecordService.upsert(valid, adminCaller);
 
-        // Forced to MANUAL regardless of the PATIENT_MANUAL the caller sent — ADMIN/DOCTOR can't self-attribute a patient source.
+        // Forced to MANUAL regardless of the PATIENT_MANUAL the caller sent — ADMIN/PRACTITIONER can't self-attribute a patient source.
         assertThat(result.record().source()).isEqualTo(HealthRecordSource.MANUAL);
     }
 

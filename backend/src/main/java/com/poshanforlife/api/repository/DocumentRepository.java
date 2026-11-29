@@ -15,8 +15,8 @@ import java.util.UUID;
 public interface DocumentRepository extends JpaRepository<Document, UUID> {
 
     /**
-     * doctorId scopes a DOCTOR caller to documents whose lead is assigned to
-     * them, or whose patient is one of theirs (via the DoctorPatient link) —
+     * practitionerId scopes a PRACTITIONER caller to documents whose lead is assigned to
+     * them, or whose patient is one of theirs (via the PractitionerPatient link) —
      * null (ADMIN) sees everything matching the other filters.
      */
     @EntityGraph(attributePaths = {"lead", "patient", "createdBy"})
@@ -26,16 +26,16 @@ public interface DocumentRepository extends JpaRepository<Document, UUID> {
               and (:patientId is null or d.patient.id = :patientId)
               and (:type is null or d.documentType = :type)
               and (:status is null or d.status = :status)
-              and (:doctorId is null
-                   or (d.lead is not null and d.lead.assignedPractitioner.id = :doctorId)
+              and (:practitionerId is null
+                   or (d.lead is not null and d.lead.assignedPractitioner.id = :practitionerId)
                    or (d.patient is not null and exists (
-                        select 1 from DoctorPatient dp
-                        where dp.doctor.id = :doctorId and dp.patient.id = d.patient.id)))
+                        select 1 from PractitionerPatient dp
+                        where dp.practitioner.id = :practitionerId and dp.patient.id = d.patient.id)))
             """)
     Page<Document> search(@Param("leadId") UUID leadId,
                           @Param("patientId") UUID patientId,
                           @Param("type") DocumentType type,
                           @Param("status") DocumentStatus status,
-                          @Param("doctorId") UUID doctorId,
+                          @Param("practitionerId") UUID practitionerId,
                           Pageable pageable);
 }

@@ -39,7 +39,7 @@ export interface UpdateReportPayload {
 
 /**
  * Manual report records + the AI-powered InBody PDF upload pipeline. Reads
- * are ADMIN+DOCTOR (DOCTOR scoped server-side); delete is ADMIN-only.
+ * are ADMIN+PRACTITIONER (PRACTITIONER scoped server-side); delete is ADMIN-only.
  */
 @Injectable({ providedIn: 'root' })
 export class ReportsService {

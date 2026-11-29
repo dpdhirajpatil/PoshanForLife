@@ -36,7 +36,7 @@ const PAYMENT_TYPES: PaymentType[] = ['offline', 'online', 'credit'];
 
 /**
  * The financial ledger: summary cards over the current filter set, a
- * filterable table, and (ADMIN) manual entry. DOCTOR callers are scoped to
+ * filterable table, and (ADMIN) manual entry. PRACTITIONER callers are scoped to
  * their own patients' transactions server-side — same page, no toggle.
  */
 @Component({
@@ -360,7 +360,7 @@ export class TransactionsPageComponent {
     if (this.isAdmin) {
       this.usersService.list({ page: 1, limit: 500 }).subscribe((res) => {
         this.practitioners.set(
-          res.data.filter((u) => u.role === 'ADMIN' || u.role === 'DOCTOR'),
+          res.data.filter((u) => u.role === 'ADMIN' || u.role === 'PRACTITIONER'),
         );
       });
     }

@@ -10,19 +10,19 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Assignment of a patient to a doctor. The set of rows for a doctor is
+ * Assignment of a patient to a practitioner. The set of rows for a practitioner is
  * replaced wholesale by POST /users/{id}/assign-patients.
  */
 @Getter
 @Setter
 @Entity
-@Table(name = "doctor_patients",
-        uniqueConstraints = @UniqueConstraint(name = "uq_doctor_patient", columnNames = {"doctor_id", "patient_id"}))
-public class DoctorPatient extends BaseEntity {
+@Table(name = "practitioner_patients",
+        uniqueConstraints = @UniqueConstraint(name = "uq_practitioner_patient", columnNames = {"practitioner_id", "patient_id"}))
+public class PractitionerPatient extends BaseEntity {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "doctor_id", nullable = false)
-    private User doctor;
+    @JoinColumn(name = "practitioner_id", nullable = false)
+    private User practitioner;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "patient_id", nullable = false)

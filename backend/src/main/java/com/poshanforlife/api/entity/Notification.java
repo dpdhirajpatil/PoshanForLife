@@ -32,7 +32,7 @@ public class Notification extends BaseEntity {
     public static final String TYPE_NEW_LEAD_SIGNUP = "NEW_LEAD_SIGNUP";
     /** A signed-up lead asked to be contacted, via POST /leads/me/request-consultation. */
     public static final String TYPE_CONSULTATION_REQUEST = "CONSULTATION_REQUEST";
-    /** An InBody PDF finished processing successfully — sent to the patient's assigned doctor(s). */
+    /** An InBody PDF finished processing successfully — sent to the patient's assigned practitioner(s). */
     public static final String TYPE_INBODY_REPORT = "INBODY_REPORT";
     /** A patient booked/rescheduled/cancelled an appointment — sent to the practitioner. */
     public static final String TYPE_APPOINTMENT_BOOKED = "APPOINTMENT_BOOKED";

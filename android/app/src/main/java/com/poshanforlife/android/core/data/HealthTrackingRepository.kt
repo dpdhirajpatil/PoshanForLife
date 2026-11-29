@@ -19,7 +19,7 @@ import javax.inject.Singleton
  * syncPending() is intentionally a no-op stub. As of this writing the
  * backend has no write endpoint for manually-logged health metrics at all —
  * POST /api/v1/reports/upload is the only path that writes a HealthRecord,
- * it's PDF/OCR-only, @AdminOrDoctor-gated, and has no field for
+ * it's PDF/OCR-only, @AdminOrPractitioner-gated, and has no field for
  * water/nutrition/sleep (those metrics have no backend table to sync to in
  * the first place). Entries stay synced=false until a real endpoint exists;
  * this method is the single place that will change when it does.

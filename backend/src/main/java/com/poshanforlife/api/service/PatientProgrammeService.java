@@ -23,7 +23,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.PatientProgrammeRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
@@ -49,9 +49,9 @@ import java.util.UUID;
  * Service assignments: the cross-entity flow that links a patient, a
  * published catalogue item, an order and (for priced items) an activation
  * transaction — all created atomically in one DB transaction. Reads (list,
- * get) are ADMIN+DOCTOR+PATIENT — DOCTOR scoped to their assigned patients,
+ * get) are ADMIN+PRACTITIONER+PATIENT — PRACTITIONER scoped to their assigned patients,
  * PATIENT force-scoped to their own record only. Writes (create, update,
- * delete) remain ADMIN+DOCTOR only — a PATIENT never assigns/edits/removes
+ * delete) remain ADMIN+PRACTITIONER only — a PATIENT never assigns/edits/removes
  * their own assignments (see PatientProgrammeController's method-level
  * annotations).
  */
@@ -66,7 +66,7 @@ public class PatientProgrammeService {
     private final SessionRepository sessionRepository;
     private final ChallengeRepository challengeRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final TransactionFactory transactionFactory;
     private final BadgeEvaluationService badgeEvaluationService;
 
@@ -119,7 +119,7 @@ public class PatientProgrammeService {
         }
 
         UUID callerId = UUID.fromString(caller.id());
-        User assignedDoctor = resolveAssignedDoctor(request.assignedDoctorId(), caller, callerId);
+        User assignedPractitioner = resolveAssignedPractitioner(request.assignedPractitionerId(), caller, callerId);
 
         // (b) endDate derived from the item's duration; sessions are a
         // single-day appointment (duration is minutes), so endDate = startDate
@@ -142,7 +142,7 @@ public class PatientProgrammeService {
         pp.setPriceInr(price);
         pp.setNotes(blankToNull(request.notes()));
         pp.setAssignedBy(userRepository.getReferenceById(callerId));
-        pp.setAssignedDoctor(assignedDoctor);
+        pp.setAssignedPractitioner(assignedPractitioner);
         pp = patientProgrammeRepository.save(pp);
 
         // (d) the commercial record
@@ -249,8 +249,8 @@ public class PatientProgrammeService {
     }
 
     /**
-     * DOCTOR is scoped to their assigned patients (403 otherwise). PATIENT
-     * is scoped to their own record only, and — unlike DOCTOR — gets a
+     * PRACTITIONER is scoped to their assigned patients (403 otherwise). PATIENT
+     * is scoped to their own record only, and — unlike PRACTITIONER — gets a
      * plain 404 (not 403) on a mismatch: this must not confirm to the
      * caller whether a different patient's assignments exist, the same
      * reasoning as ReportService#get. In practice this branch only ever
@@ -261,8 +261,8 @@ public class PatientProgrammeService {
         if (caller.role() == Role.PATIENT && !patientId.toString().equals(caller.id())) {
             throw new ResourceNotFoundException("Patient", patientId);
         }
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                         UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }
@@ -300,22 +300,22 @@ public class PatientProgrammeService {
         return findCatalogueItemOf(type, id).map(CatalogueItem.class::cast);
     }
 
-    private User resolveAssignedDoctor(UUID assignedDoctorId, AuthenticatedUser caller,
+    private User resolveAssignedPractitioner(UUID assignedPractitionerId, AuthenticatedUser caller,
                                        UUID callerId) {
-        if (caller.role() == Role.DOCTOR) {
-            if (assignedDoctorId != null && !assignedDoctorId.equals(callerId)) {
+        if (caller.role() == Role.PRACTITIONER) {
+            if (assignedPractitionerId != null && !assignedPractitionerId.equals(callerId)) {
                 throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "Doctors cannot assign services on behalf of another doctor");
+                        "Practitioners cannot assign services on behalf of another practitioner");
             }
             return userRepository.getReferenceById(callerId);
         }
-        if (assignedDoctorId == null) {
+        if (assignedPractitionerId == null) {
             return null;
         }
-        return userRepository.findById(assignedDoctorId)
-                .filter(u -> u.getRole() == Role.DOCTOR)
+        return userRepository.findById(assignedPractitionerId)
+                .filter(u -> u.getRole() == Role.PRACTITIONER)
                 .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "assignedDoctorId does not refer to a DOCTOR user"));
+                        "assignedPractitionerId does not refer to a PRACTITIONER user"));
     }
 
     /**
@@ -359,7 +359,7 @@ public class PatientProgrammeService {
                 pp.getStatus(),
                 pp.getNotes(),
                 userRef(pp.getAssignedBy()),
-                userRef(pp.getAssignedDoctor()),
+                userRef(pp.getAssignedPractitioner()),
                 orderDto,
                 pp.getCreatedAt(),
                 pp.getUpdatedAt());

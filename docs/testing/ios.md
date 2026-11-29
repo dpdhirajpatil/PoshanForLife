@@ -1,7 +1,7 @@
 # iOS app test plan
 
 SwiftUI, XcodeGen (`ios/project.yml`), Firebase Messaging, HealthKit.
-Roles: Patient, Practitioner (DOCTOR), Admin, Lead. 15 ViewModels,
+Roles: Patient, Practitioner (PRACTITIONER), Admin, Lead. 15 ViewModels,
 16 repositories, `Core/Networking` with a token refresh coordinator.
 
 ## 1. Today
@@ -104,7 +104,7 @@ simulator by UDID (there are two "iPhone 17 Pro" devices).
 ### Domain decoding (P1)
 - [ ] One JSON fixture per model, copied from real backend responses.
 - [ ] `User.email` is optional (phone-only accounts).
-- [ ] Role mapping: wire `DOCTOR` ↔ app "Practitioner".
+- [ ] Role mapping: wire `PRACTITIONER` ↔ app "Practitioner".
 - [ ] `ISO8601` parses dates with and without fractional seconds and offsets.
 - [ ] `CurrencyFormatter` formats INR (₹1,23,456.00 style).
 - [ ] `InBodyGroup` groups the 20 report fields correctly.

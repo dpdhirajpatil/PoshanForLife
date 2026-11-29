@@ -13,7 +13,7 @@ export interface NavItem {
 
 /**
  * The portal's nav, in display order. Mirrors the backend's role model:
- * ADMIN sees everything, DOCTOR sees everything except User Management,
+ * ADMIN sees everything, PRACTITIONER sees everything except User Management,
  * PATIENT has no portal UI (kept in the type for a generic filter, not used
  * here). Add/reorder items by editing this list only.
  */

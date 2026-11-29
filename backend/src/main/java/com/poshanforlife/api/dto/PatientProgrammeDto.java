@@ -24,7 +24,7 @@ public record PatientProgrammeDto(
         PatientProgrammeStatus status,
         String notes,
         UserRefDto assignedBy,
-        UserRefDto assignedDoctor,
+        UserRefDto assignedPractitioner,
         OrderSummaryDto order,
         Instant createdAt,
         Instant updatedAt) {

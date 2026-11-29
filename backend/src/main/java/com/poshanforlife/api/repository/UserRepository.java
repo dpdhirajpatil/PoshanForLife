@@ -44,43 +44,43 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     List<User> findByIdInAndRole(List<UUID> ids, Role role);
 
     /**
-     * Patients assigned to a doctor, newest first, optionally filtered by
+     * Patients assigned to a practitioner, newest first, optionally filtered by
      * name/email. search must be non-null — pass "" for no filter (see above).
      */
     @Query("""
-            select dp.patient from DoctorPatient dp
-            where dp.doctor.id = :doctorId
+            select dp.patient from PractitionerPatient dp
+            where dp.practitioner.id = :practitionerId
               and (:search = ''
                    or lower(dp.patient.name) like lower(concat('%', :search, '%'))
                    or lower(dp.patient.email) like lower(concat('%', :search, '%')))
             order by dp.patient.createdAt desc
             """)
-    Page<User> searchPatientsOfDoctor(@Param("doctorId") UUID doctorId,
+    Page<User> searchPatientsOfPractitioner(@Param("practitionerId") UUID practitionerId,
                                       @Param("search") String search,
                                       Pageable pageable);
 
-    @Query("select dp.patient.id from DoctorPatient dp where dp.doctor.id = :doctorId")
-    List<UUID> findPatientIdsOfDoctor(@Param("doctorId") UUID doctorId);
+    @Query("select dp.patient.id from PractitionerPatient dp where dp.practitioner.id = :practitionerId")
+    List<UUID> findPatientIdsOfPractitioner(@Param("practitionerId") UUID practitionerId);
 
     long countByRoleAndIsActiveTrue(Role role);
 
     /** Broadcast recipients — e.g. every active ADMIN, for new-lead-signup notifications. */
     List<User> findByRoleAndIsActiveTrue(Role role);
 
-    /** One row per active doctor, patientCount 0 for doctors with no assignments. */
+    /** One row per active practitioner, patientCount 0 for practitioners with no assignments. */
     @Query("""
-            select d.id as doctorId, d.name as doctorName, count(dp.id) as patientCount
-            from User d left join DoctorPatient dp on dp.doctor.id = d.id
+            select d.id as practitionerId, d.name as practitionerName, count(dp.id) as patientCount
+            from User d left join PractitionerPatient dp on dp.practitioner.id = d.id
             where d.role = :role and d.isActive = true
             group by d.id, d.name
             order by d.name asc
             """)
-    List<DoctorPatientCount> countPatientsPerDoctor(@Param("role") Role role);
+    List<PractitionerPatientCount> countPatientsPerPractitioner(@Param("role") Role role);
 
-    interface DoctorPatientCount {
-        UUID getDoctorId();
+    interface PractitionerPatientCount {
+        UUID getPractitionerId();
 
-        String getDoctorName();
+        String getPractitionerName();
 
         Long getPatientCount();
     }

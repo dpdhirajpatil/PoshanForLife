@@ -182,7 +182,7 @@ private fun AssignmentCard(programme: OrderProgrammeDto) {
             InfoRow("Start date", programme.startDate ?: "—")
             InfoRow("End date", programme.endDate ?: "—")
             InfoRow("Assigned by", programme.assignedBy?.name ?: "—")
-            InfoRow("Practitioner", programme.assignedDoctor?.name ?: "—")
+            InfoRow("Practitioner", programme.assignedPractitioner?.name ?: "—")
         }
     }
 }

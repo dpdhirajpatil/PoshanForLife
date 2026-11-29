@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * password is optional — when absent a temporary password is generated and
- * returned once in the response. assignedDoctorId is ADMIN-only; a DOCTOR
+ * returned once in the response. assignedPractitionerId is ADMIN-only; a PRACTITIONER
  * caller is always auto-assigned to the new patient.
  */
 public record CreatePatientRequest(
@@ -28,5 +28,5 @@ public record CreatePatientRequest(
         @Positive BigDecimal heightCm,
         @Size(max = 255) String emergencyContact,
         String medicalHistory,
-        UUID assignedDoctorId) {
+        UUID assignedPractitionerId) {
 }

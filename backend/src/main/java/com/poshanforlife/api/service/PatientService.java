@@ -1,13 +1,13 @@
 package com.poshanforlife.api.service;
 
 import com.poshanforlife.api.dto.CreatePatientRequest;
-import com.poshanforlife.api.dto.DoctorRefDto;
+import com.poshanforlife.api.dto.PractitionerRefDto;
 import com.poshanforlife.api.dto.HealthRecordDto;
 import com.poshanforlife.api.dto.PatientDetailDto;
 import com.poshanforlife.api.dto.PatientStatsDto;
 import com.poshanforlife.api.dto.PatientSummaryDto;
 import com.poshanforlife.api.dto.UpdatePatientRequest;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.HealthRecord;
 import com.poshanforlife.api.entity.PatientProfile;
 import com.poshanforlife.api.entity.Report;
@@ -17,7 +17,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.EmailConflictException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.PatientProfileRepository;
 import com.poshanforlife.api.repository.RefreshTokenRepository;
@@ -60,7 +60,7 @@ public class PatientService {
 
     private final UserRepository userRepository;
     private final PatientProfileRepository patientProfileRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final HealthRecordRepository healthRecordRepository;
     private final ReportRepository reportRepository;
     private final RefreshTokenRepository refreshTokenRepository;
@@ -68,18 +68,18 @@ public class PatientService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
-    /** DOCTORs are hard-scoped to their assigned patients; doctorId filter is ADMIN-only. */
+    /** PRACTITIONERs are hard-scoped to their assigned patients; practitionerId filter is ADMIN-only. */
     @Transactional(readOnly = true)
-    public Page<PatientSummaryDto> list(String search, UUID doctorId, int page, int limit,
+    public Page<PatientSummaryDto> list(String search, UUID practitionerId, int page, int limit,
                                         AuthenticatedUser caller) {
         String term = (search == null || search.isBlank()) ? "" : search.trim();
         var unsorted = PageRequest.of(Math.max(page - 1, 0), limit);
 
         Page<User> patients;
-        if (caller.role() == Role.DOCTOR) {
-            patients = userRepository.searchPatientsOfDoctor(UUID.fromString(caller.id()), term, unsorted);
-        } else if (doctorId != null) {
-            patients = userRepository.searchPatientsOfDoctor(doctorId, term, unsorted);
+        if (caller.role() == Role.PRACTITIONER) {
+            patients = userRepository.searchPatientsOfPractitioner(UUID.fromString(caller.id()), term, unsorted);
+        } else if (practitionerId != null) {
+            patients = userRepository.searchPatientsOfPractitioner(practitionerId, term, unsorted);
         } else {
             patients = userRepository.search(Role.PATIENT, term,
                     PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending()));
@@ -90,7 +90,7 @@ public class PatientService {
         return patients.map(patient -> toSummary(patient, lastReportDates.get(patient.getId())));
     }
 
-    /** Creates User (role=PATIENT) + PatientProfile + DoctorPatient link atomically. */
+    /** Creates User (role=PATIENT) + PatientProfile + PractitionerPatient link atomically. */
     @Transactional
     public PatientDetailDto create(CreatePatientRequest request, AuthenticatedUser caller) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
@@ -98,7 +98,7 @@ public class PatientService {
             throw new EmailConflictException(email);
         }
 
-        User doctor = resolveDoctorToAssign(request.assignedDoctorId(), caller);
+        User practitioner = resolvePractitionerToAssign(request.assignedPractitionerId(), caller);
 
         String tempPassword = null;
         String password = request.password();
@@ -128,11 +128,11 @@ public class PatientService {
         profile.setMedicalHistory(request.medicalHistory());
         patientProfileRepository.save(profile);
 
-        if (doctor != null) {
-            DoctorPatient link = new DoctorPatient();
-            link.setDoctor(doctor);
+        if (practitioner != null) {
+            PractitionerPatient link = new PractitionerPatient();
+            link.setPractitioner(practitioner);
             link.setPatient(user);
-            doctorPatientRepository.save(link);
+            practitionerPatientRepository.save(link);
         }
         return toDetail(user, profile, tempPassword);
     }
@@ -155,7 +155,7 @@ public class PatientService {
             throw new EmailConflictException(email);
         }
 
-        User doctor = resolveDoctorToAssign(request.assignedDoctorId(), caller);
+        User practitioner = resolvePractitionerToAssign(request.assignedPractitionerId(), caller);
 
         user.setName(request.name().trim());
         user.setEmail(email);
@@ -172,11 +172,11 @@ public class PatientService {
         profile.setMedicalHistory(request.medicalHistory());
         patientProfileRepository.save(profile);
 
-        if (doctor != null) {
-            DoctorPatient link = new DoctorPatient();
-            link.setDoctor(doctor);
+        if (practitioner != null) {
+            PractitionerPatient link = new PractitionerPatient();
+            link.setPractitioner(practitioner);
             link.setPatient(user);
-            doctorPatientRepository.save(link);
+            practitionerPatientRepository.save(link);
         }
         return toDetail(user, profile, null);
     }
@@ -209,7 +209,7 @@ public class PatientService {
         if (request.heightCm() != null) profile.setHeightCm(request.heightCm());
         if (request.emergencyContact() != null) profile.setEmergencyContact(request.emergencyContact());
         if (request.medicalHistory() != null) profile.setMedicalHistory(request.medicalHistory());
-        if (request.doctorNotes() != null) profile.setDoctorNotes(request.doctorNotes());
+        if (request.practitionerNotes() != null) profile.setPractitionerNotes(request.practitionerNotes());
         patientProfileRepository.save(profile);
 
         return toDetail(patient, profile, null);
@@ -226,8 +226,8 @@ public class PatientService {
     @Transactional(readOnly = true)
     public PatientStatsDto stats(AuthenticatedUser caller) {
         List<User> patients;
-        if (caller.role() == Role.DOCTOR) {
-            Set<UUID> ids = Set.copyOf(userRepository.findPatientIdsOfDoctor(UUID.fromString(caller.id())));
+        if (caller.role() == Role.PRACTITIONER) {
+            Set<UUID> ids = Set.copyOf(userRepository.findPatientIdsOfPractitioner(UUID.fromString(caller.id())));
             patients = ids.isEmpty() ? List.of() : userRepository.findAllById(ids);
         } else {
             patients = userRepository.search(Role.PATIENT, "", PageRequest.of(0, Integer.MAX_VALUE))
@@ -266,32 +266,32 @@ public class PatientService {
                 .orElseThrow(() -> new ResourceNotFoundException("Patient", id));
     }
 
-    /** Shared by create() and promoteExistingUser(): DOCTOR is always self-assigned; ADMIN may pick anyone. */
-    private User resolveDoctorToAssign(UUID assignedDoctorId, AuthenticatedUser caller) {
+    /** Shared by create() and promoteExistingUser(): PRACTITIONER is always self-assigned; ADMIN may pick anyone. */
+    private User resolvePractitionerToAssign(UUID assignedPractitionerId, AuthenticatedUser caller) {
         UUID callerId = UUID.fromString(caller.id());
-        UUID doctorToAssign;
-        if (caller.role() == Role.DOCTOR) {
-            if (assignedDoctorId != null && !assignedDoctorId.equals(callerId)) {
+        UUID practitionerToAssign;
+        if (caller.role() == Role.PRACTITIONER) {
+            if (assignedPractitionerId != null && !assignedPractitionerId.equals(callerId)) {
                 throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "Doctors cannot assign patients to another doctor");
+                        "Practitioners cannot assign patients to another practitioner");
             }
-            doctorToAssign = callerId;
+            practitionerToAssign = callerId;
         } else {
-            doctorToAssign = assignedDoctorId;
+            practitionerToAssign = assignedPractitionerId;
         }
 
-        if (doctorToAssign == null) {
+        if (practitionerToAssign == null) {
             return null;
         }
-        return userRepository.findById(doctorToAssign)
-                .filter(u -> u.getRole() == Role.DOCTOR)
+        return userRepository.findById(practitionerToAssign)
+                .filter(u -> u.getRole() == Role.PRACTITIONER)
                 .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "assignedDoctorId does not refer to a DOCTOR user"));
+                        "assignedPractitionerId does not refer to a PRACTITIONER user"));
     }
 
     private void requireAccess(UUID patientId, AuthenticatedUser caller) {
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(UUID.fromString(caller.id()), patientId)) {
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }
         // A PATIENT reads only their own record. 404 rather than 403 so the response
@@ -310,7 +310,7 @@ public class PatientService {
                 patient.getPhone(),
                 patient.getDateOfBirth(),
                 patient.isActive(),
-                assignedDoctors(patient.getId()),
+                assignedPractitioners(patient.getId()),
                 lastReportDate,
                 patient.getCreatedAt());
     }
@@ -336,8 +336,8 @@ public class PatientService {
                 heightCm,
                 profile != null ? profile.getEmergencyContact() : null,
                 profile != null ? profile.getMedicalHistory() : null,
-                profile != null ? profile.getDoctorNotes() : null,
-                assignedDoctors(patient.getId()),
+                profile != null ? profile.getPractitionerNotes() : null,
+                assignedPractitioners(patient.getId()),
                 records,
                 List.of(), // reports land with the reports feature prompt
                 tempPassword,
@@ -345,9 +345,9 @@ public class PatientService {
                 patient.getUpdatedAt());
     }
 
-    private List<DoctorRefDto> assignedDoctors(UUID patientId) {
-        return doctorPatientRepository.findByPatientId(patientId).stream()
-                .map(dp -> new DoctorRefDto(dp.getDoctor().getId().toString(), dp.getDoctor().getName()))
+    private List<PractitionerRefDto> assignedPractitioners(UUID patientId) {
+        return practitionerPatientRepository.findByPatientId(patientId).stream()
+                .map(dp -> new PractitionerRefDto(dp.getPractitioner().getId().toString(), dp.getPractitioner().getName()))
                 .toList();
     }
 

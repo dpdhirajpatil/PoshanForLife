@@ -7,8 +7,6 @@ import SwiftUI
 /// "More" list. That only happens beyond five items, and it lands you in a
 /// system-styled list that ignores the app theme. With exactly five, the fifth
 /// tab is ours, so this builds it explicitly.
-///
-/// Every label here says "Practitioner"; the wire role stays `DOCTOR`.
 struct PractitionerTabView: View {
     @Environment(\.appTheme) private var theme
     @EnvironmentObject private var container: AppContainer

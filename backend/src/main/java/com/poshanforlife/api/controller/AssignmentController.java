@@ -32,9 +32,9 @@ public class AssignmentController {
 
     @GetMapping
     public ApiResponse<List<AssignmentDto>> list(
-            @RequestParam(required = false) UUID doctorId,
+            @RequestParam(required = false) UUID practitionerId,
             @RequestParam(required = false) UUID patientId) {
-        return ApiResponse.ok(assignmentService.list(doctorId, patientId));
+        return ApiResponse.ok(assignmentService.list(practitionerId, patientId));
     }
 
     @PostMapping

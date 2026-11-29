@@ -11,7 +11,7 @@ import com.poshanforlife.android.core.network.PatientDetailDto
 import com.poshanforlife.android.core.network.PatientProgrammeDto
 import com.poshanforlife.android.core.network.PatientSummaryDto
 import com.poshanforlife.android.core.network.Result
-import com.poshanforlife.android.core.network.UpdateDoctorNotesRequest
+import com.poshanforlife.android.core.network.UpdatePractitionerNotesRequest
 import com.poshanforlife.android.core.network.UserApi
 import com.poshanforlife.android.core.network.UserDetailDto
 import com.poshanforlife.android.core.network.safeApiCall
@@ -34,8 +34,8 @@ class PatientRepositoryImpl @Inject constructor(
     override suspend fun getPatientDetail(patientId: String): Result<PatientDetailDto> =
         safeApiCall(json) { patientApi.getPatient(patientId) }
 
-    override suspend fun updateDoctorNotes(patientId: String, notes: String): Result<PatientDetailDto> =
-        safeApiCall(json) { patientApi.updateDoctorNotes(patientId, UpdateDoctorNotesRequest(notes)) }
+    override suspend fun updatePractitionerNotes(patientId: String, notes: String): Result<PatientDetailDto> =
+        safeApiCall(json) { patientApi.updatePractitionerNotes(patientId, UpdatePractitionerNotesRequest(notes)) }
 
     override suspend fun getLatestHealthRecord(patientId: String): Result<HealthRecordDto?> {
         val result = safeApiCall(json) { patientApi.getPatient(patientId) }

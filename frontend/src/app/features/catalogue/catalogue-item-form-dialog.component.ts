@@ -29,7 +29,7 @@ export interface CatalogueItemFormDialogData {
  * Create/edit dialog shared by all three catalogue types: the shared fields
  * are one common form-group; only the duration (and, for challenges, the
  * goal) field is swapped in per type. ADMIN-only — the table never opens it
- * for doctors.
+ * for practitioners.
  */
 @Component({
   selector: 'app-catalogue-item-form-dialog',

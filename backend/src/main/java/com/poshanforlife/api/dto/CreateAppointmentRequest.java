@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * patientId is optional — a PATIENT caller always books for themselves (any
- * value they pass is ignored by the service); ADMIN/DOCTOR must supply it.
+ * value they pass is ignored by the service); ADMIN/PRACTITIONER must supply it.
  */
 public record CreateAppointmentRequest(
         UUID patientId,

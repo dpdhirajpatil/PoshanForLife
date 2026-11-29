@@ -12,7 +12,7 @@ import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
 import com.poshanforlife.api.repository.SessionRepository;
@@ -49,7 +49,7 @@ class OrderServiceTest {
     @Mock
     private TransactionRepository transactionRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private ProgrammeRepository programmeRepository;
     @Mock
@@ -72,7 +72,7 @@ class OrderServiceTest {
         TransactionFactory transactionFactory =
                 new TransactionFactory(transactionRepository, transactionNumbers, userRepository);
         orderService = new OrderService(orderRepository, transactionRepository,
-                doctorPatientRepository, programmeRepository, sessionRepository,
+                practitionerPatientRepository, programmeRepository, sessionRepository,
                 challengeRepository, transactionFactory);
         admin = newUser("Admin", Role.ADMIN);
         patient = newUser("Pat Kumar", Role.PATIENT);
@@ -153,16 +153,16 @@ class OrderServiceTest {
     }
 
     @Test
-    void doctorCannotTouchUnassignedPatientsOrder() {
-        User doctor = newUser("Dr. Jones", Role.DOCTOR);
-        AuthenticatedUser doctorCaller =
-                new AuthenticatedUser(doctor.getId().toString(), "doc@poshan.test", Role.DOCTOR);
+    void practitionerCannotTouchUnassignedPatientsOrder() {
+        User practitioner = newUser("Dr. Jones", Role.PRACTITIONER);
+        AuthenticatedUser practitionerCaller =
+                new AuthenticatedUser(practitioner.getId().toString(), "doc@poshan.test", Role.PRACTITIONER);
         Order order = order("4999.00", PaymentStatus.PENDING);
         when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> orderService.get(order.getId(), doctorCaller))
+        assertThatThrownBy(() -> orderService.get(order.getId(), practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

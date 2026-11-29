@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="540" style="color:#1b2330" viewBox="0 0 1160 540" role="img" aria-label="C1 system context: admins use the platform on the web, doctors on the web and mobile, patients and leads on mobile; the platform sends push through Firebase Cloud Messaging, SMS codes through MSG91, reads report metrics through the Anthropic API, and the mobile apps read health data from Health Connect and HealthKit on the device.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="540" style="color:#1b2330" viewBox="0 0 1160 540" role="img" aria-label="C1 system context: admins use the platform on the web, practitioners on the web and mobile, patients and leads on mobile; the platform sends push through Firebase Cloud Messaging, SMS codes through MSG91, reads report metrics through the Anthropic API, and the mobile apps read health data from Health Connect and HealthKit on the device.">
 <style>
 text { font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif; }
 text { fill: #1b2330; font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; }
@@ -62,7 +62,7 @@ text { fill: #1b2330; font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial
         <text class="sub" x="160" y="108" text-anchor="middle">users, catalogue, badges</text>
         <circle class="person" cx="420" cy="34" r="16"/>
         <rect class="person" x="320" y="52" width="200" height="66" rx="16"/>
-        <text class="bt" x="420" y="76" text-anchor="middle">Doctor</text>
+        <text class="bt" x="420" y="76" text-anchor="middle">Practitioner</text>
         <text class="sub" x="420" y="94" text-anchor="middle">[Person] patients, reports,</text>
         <text class="sub" x="420" y="108" text-anchor="middle">orders, invoices</text>
         <circle class="person" cx="740" cy="34" r="16"/>
@@ -80,7 +80,7 @@ text { fill: #1b2330; font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial
         <rect class="sys" x="330" y="210" width="500" height="120" rx="12"/>
         <text class="bt" x="580" y="244" text-anchor="middle" style="font-size:17px">Poshan for Life</text>
         <text class="sub" x="580" y="264" text-anchor="middle">[Software system]</text>
-        <text class="sub" x="580" y="286" text-anchor="middle">Staff web portal, patient &amp; doctor mobile apps,</text>
+        <text class="sub" x="580" y="286" text-anchor="middle">Staff web portal, patient &amp; practitioner mobile apps,</text>
         <text class="sub" x="580" y="302" text-anchor="middle">and the API and data behind them</text>
 
         <line class="e" x1="160" y1="118" x2="400" y2="207" marker-end="url(#x1)"/>

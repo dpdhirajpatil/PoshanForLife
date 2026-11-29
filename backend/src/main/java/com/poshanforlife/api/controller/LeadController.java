@@ -10,7 +10,7 @@ import com.poshanforlife.api.dto.LeadDetailDto;
 import com.poshanforlife.api.dto.LeadListResponseDto;
 import com.poshanforlife.api.dto.ScheduleFollowupRequest;
 import com.poshanforlife.api.dto.UpdateLeadRequest;
-import com.poshanforlife.api.security.AdminOrDoctor;
+import com.poshanforlife.api.security.AdminOrPractitioner;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.LeadService;
 import jakarta.validation.Valid;
@@ -31,13 +31,13 @@ import java.util.UUID;
 
 /**
  * CRM leads: pipeline list+summary, detail with activity timeline, the
- * convert-to-patient flow, and follow-up scheduling. ADMIN+DOCTOR; DOCTOR
+ * convert-to-patient flow, and follow-up scheduling. ADMIN+PRACTITIONER; PRACTITIONER
  * callers are scoped to their own assigned leads in the service layer.
  */
 @RestController
 @RequestMapping("/api/v1/leads")
 @RequiredArgsConstructor
-@AdminOrDoctor
+@AdminOrPractitioner
 public class LeadController {
 
     private final LeadService leadService;

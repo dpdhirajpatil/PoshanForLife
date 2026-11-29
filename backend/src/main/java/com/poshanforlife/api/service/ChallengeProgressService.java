@@ -12,7 +12,7 @@ import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeProgressRepository;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.PatientProgrammeRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import com.poshanforlife.api.security.AuthenticatedUser;
@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * Daily check-in tracking for a challenge-type PatientProgramme. Reads are
- * ADMIN+DOCTOR+PATIENT (same scoping as PatientProgrammeService); the
+ * ADMIN+PRACTITIONER+PATIENT (same scoping as PatientProgrammeService); the
  * check-in write is PATIENT-self-only (see ChallengeProgressController's
  * @PatientOnly on PATCH) — currentStreak/longestStreak/percentComplete are
  * always server-computed from lastLoggedDate, never trusted from the client.
@@ -39,7 +39,7 @@ public class ChallengeProgressService {
     private final PatientProgrammeRepository patientProgrammeRepository;
     private final ChallengeRepository challengeRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final BadgeEvaluationService badgeEvaluationService;
 
     @Transactional(readOnly = true)
@@ -118,8 +118,8 @@ public class ChallengeProgressService {
         if (caller.role() == Role.PATIENT && !patientId.toString().equals(caller.id())) {
             throw new ResourceNotFoundException("Patient", patientId);
         }
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                         UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }

@@ -6,7 +6,7 @@ import com.poshanforlife.api.dto.BodyCompositionPointDto;
 import com.poshanforlife.api.dto.DashboardActivityDto;
 import com.poshanforlife.api.dto.DashboardKpisDto;
 import com.poshanforlife.api.dto.DashboardStatsDto;
-import com.poshanforlife.api.dto.DoctorPatientCountDto;
+import com.poshanforlife.api.dto.PractitionerPatientCountDto;
 import com.poshanforlife.api.dto.PatientStatsDto;
 import com.poshanforlife.api.dto.PbfTrendPointDto;
 import com.poshanforlife.api.entity.HealthRecord;
@@ -50,8 +50,8 @@ import java.util.stream.Collectors;
 
 /**
  * GET /api/v1/dashboard/stats — one aggregation endpoint, role-aware
- * throughout: ADMIN sees org-wide numbers plus the per-doctor assignment
- * overview, DOCTOR sees numbers scoped to their own assigned patients/leads
+ * throughout: ADMIN sees org-wide numbers plus the per-practitioner assignment
+ * overview, PRACTITIONER sees numbers scoped to their own assigned patients/leads
  * plus their attention-patients list instead. Each aggregation is its own
  * method (package-private for direct unit testing) so they stay independently
  * testable and easy to swap for a cached read later (e.g. a short-TTL
@@ -75,10 +75,10 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardStatsDto getStats(AuthenticatedUser caller) {
-        boolean isDoctor = caller.role() == Role.DOCTOR;
-        UUID doctorId = isDoctor ? UUID.fromString(caller.id()) : null;
-        Set<UUID> visiblePatientIds = isDoctor
-                ? Set.copyOf(userRepository.findPatientIdsOfDoctor(doctorId))
+        boolean isPractitioner = caller.role() == Role.PRACTITIONER;
+        UUID practitionerId = isPractitioner ? UUID.fromString(caller.id()) : null;
+        Set<UUID> visiblePatientIds = isPractitioner
+                ? Set.copyOf(userRepository.findPatientIdsOfPractitioner(practitionerId))
                 : null;
 
         List<HealthRecord> latestPerPatient = healthRecordRepository.findLatestPerPatient().stream()
@@ -86,24 +86,24 @@ public class DashboardService {
                 .toList();
 
         return new DashboardStatsDto(
-                computeKpis(caller, doctorId, isDoctor),
+                computeKpis(caller, practitionerId, isPractitioner),
                 computePbfTrend(visiblePatientIds),
                 computeBmiDistribution(latestPerPatient),
                 computeBodyCompositionScatter(latestPerPatient),
-                computeRecentActivity(doctorId),
-                isDoctor ? computeAttentionPatients(doctorId) : null,
-                isDoctor ? null : computeAssignmentOverview());
+                computeRecentActivity(practitionerId),
+                isPractitioner ? computeAttentionPatients(practitionerId) : null,
+                isPractitioner ? null : computeAssignmentOverview());
     }
 
-    DashboardKpisDto computeKpis(AuthenticatedUser caller, UUID doctorId, boolean isDoctor) {
+    DashboardKpisDto computeKpis(AuthenticatedUser caller, UUID practitionerId, boolean isPractitioner) {
         PatientStatsDto patientStats = patientService.stats(caller);
-        long activeDoctors = userRepository.countByRoleAndIsActiveTrue(Role.DOCTOR);
+        long activePractitioners = userRepository.countByRoleAndIsActiveTrue(Role.PRACTITIONER);
 
         Instant epoch = Instant.EPOCH;
         Instant now = Instant.now();
         Instant monthStart = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1)
                 .atStartOfDay(ZoneOffset.UTC).toInstant();
-        ReportRepository.ReportStats reportStats = reportRepository.countStats(null, null, doctorId, null, "",
+        ReportRepository.ReportStats reportStats = reportRepository.countStats(null, null, practitionerId, null, "",
                 epoch, now, monthStart, ReportStatus.PENDING, ReportStatus.PROCESSING, ReportStatus.DONE,
                 ReportStatus.ERROR);
         long pendingReviews = nz(reportStats.getPending()) + nz(reportStats.getProcessing());
@@ -112,16 +112,16 @@ public class DashboardService {
         Instant todayStart = today.atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant todayEnd = today.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant weekStart = today.with(DayOfWeek.MONDAY).atStartOfDay(ZoneOffset.UTC).toInstant();
-        LeadRepository.LeadStats leadStats = leadRepository.countStats(doctorId, null, "",
+        LeadRepository.LeadStats leadStats = leadRepository.countStats(practitionerId, null, "",
                 todayStart, todayEnd, weekStart, LeadStage.NEW, LeadStage.CONTACTED, LeadStage.QUALIFIED,
                 LeadStage.PROPOSED, LeadStage.CONVERTED, LeadStage.LOST);
 
         return new DashboardKpisDto(
                 patientStats.totalPatients(),
-                activeDoctors,
+                activePractitioners,
                 nz(reportStats.getThisMonth()),
                 patientStats.averageBmi(),
-                isDoctor ? patientStats.totalPatients() : null,
+                isPractitioner ? patientStats.totalPatients() : null,
                 pendingReviews,
                 nz(leadStats.getFollowupToday()));
     }
@@ -184,19 +184,19 @@ public class DashboardService {
     }
 
     /** Merges new-patient/new-report/lead-stage-change events, newest first, capped at {@link #RECENT_ACTIVITY_LIMIT}. */
-    List<DashboardActivityDto> computeRecentActivity(UUID doctorId) {
+    List<DashboardActivityDto> computeRecentActivity(UUID practitionerId) {
         Pageable topN = PageRequest.of(0, RECENT_ACTIVITY_LIMIT);
         Pageable topNByCreatedDesc = PageRequest.of(0, RECENT_ACTIVITY_LIMIT, Sort.by("createdAt").descending());
 
-        List<User> recentPatients = doctorId == null
+        List<User> recentPatients = practitionerId == null
                 ? userRepository.search(Role.PATIENT, "", topNByCreatedDesc).getContent()
-                : userRepository.searchPatientsOfDoctor(doctorId, "", topN).getContent();
+                : userRepository.searchPatientsOfPractitioner(practitionerId, "", topN).getContent();
 
-        List<Report> recentReports = reportRepository.search(null, null, doctorId, null, "",
+        List<Report> recentReports = reportRepository.search(null, null, practitionerId, null, "",
                 Instant.EPOCH, Instant.now(), topNByCreatedDesc).getContent();
 
         List<LeadActivity> recentStageChanges = leadActivityRepository.findRecentByType(
-                LeadActivityType.STAGE_CHANGE, doctorId, topN);
+                LeadActivityType.STAGE_CHANGE, practitionerId, topN);
 
         List<DashboardActivityDto> merged = new ArrayList<>();
         for (User patient : recentPatients) {
@@ -222,11 +222,11 @@ public class DashboardService {
     }
 
     /**
-     * DOCTOR-only. A patient qualifies when they have no health record at all
+     * PRACTITIONER-only. A patient qualifies when they have no health record at all
      * ("never_recorded") or their latest one is 30+ days old ("no_recent_report").
      */
-    List<AttentionPatientDto> computeAttentionPatients(UUID doctorId) {
-        List<UUID> patientIds = userRepository.findPatientIdsOfDoctor(doctorId);
+    List<AttentionPatientDto> computeAttentionPatients(UUID practitionerId) {
+        List<UUID> patientIds = userRepository.findPatientIdsOfPractitioner(practitionerId);
         if (patientIds.isEmpty()) {
             return List.of();
         }
@@ -250,9 +250,9 @@ public class DashboardService {
     }
 
     /** ADMIN-only. */
-    List<DoctorPatientCountDto> computeAssignmentOverview() {
-        return userRepository.countPatientsPerDoctor(Role.DOCTOR).stream()
-                .map(row -> new DoctorPatientCountDto(row.getDoctorId(), row.getDoctorName(), nz(row.getPatientCount())))
+    List<PractitionerPatientCountDto> computeAssignmentOverview() {
+        return userRepository.countPatientsPerPractitioner(Role.PRACTITIONER).stream()
+                .map(row -> new PractitionerPatientCountDto(row.getPractitionerId(), row.getPractitionerName(), nz(row.getPatientCount())))
                 .toList();
     }
 

@@ -17,6 +17,6 @@ public record UpdatePatientRequest(
         @Positive BigDecimal heightCm,
         @Size(max = 255) String emergencyContact,
         String medicalHistory,
-        /** Practitioner-only clinical notes — UI label is "Notes"/"Practitioner notes", wire/DB name stays doctorNotes. */
-        String doctorNotes) {
+        /** Practitioner-only clinical notes — UI label is "Notes"/"Practitioner notes". */
+        String practitionerNotes) {
 }

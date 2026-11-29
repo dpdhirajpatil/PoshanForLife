@@ -1,7 +1,7 @@
 import Foundation
 
 /// Row shape for `GET /patients` — a practitioner's own caseload, scoped
-/// server-side (`PatientService.list` hard-limits a DOCTOR caller to their
+/// server-side (`PatientService.list` hard-limits a PRACTITIONER caller to their
 /// assigned patients no matter what's asked for; verified live). `lastReportDate`
 /// is nil until the patient's first report exists.
 struct PatientSummary: Decodable, Equatable, Hashable, Identifiable {
@@ -11,24 +11,22 @@ struct PatientSummary: Decodable, Equatable, Hashable, Identifiable {
     let phone: String?
     let dateOfBirth: String?
     let isActive: Bool
-    let assignedDoctors: [UserRef]
+    let assignedPractitioners: [UserRef]
     let lastReportDateRaw: String?
 
     var lastReportDate: Date? { ISO8601.date(from: lastReportDateRaw) }
     var age: Int? { PatientAge.years(from: dateOfBirth) }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, email, phone, dateOfBirth, isActive, assignedDoctors
+        case id, name, email, phone, dateOfBirth, isActive, assignedPractitioners
         case lastReportDateRaw = "lastReportDate"
     }
 }
 
 /// Full record for `GET /patients/{id}` / `PATCH /patients/{id}`.
 ///
-/// `doctorNotes` is practitioner-only clinical notes — the UI label reads
-/// "Notes" / "Practitioner notes", but the field name stays `doctorNotes` on
-/// the wire and in the DB end to end (matches the backend DTO and Android
-/// verbatim; only the label translates, same pattern as `UserRole.doctor`).
+/// `practitionerNotes` is practitioner-only clinical notes — the UI label reads
+/// "Notes" / "Practitioner notes".
 ///
 /// `healthRecords` arrives **newest first** here — the backend explicitly
 /// reverses its usual oldest-first order for this embedded list (verified
@@ -53,8 +51,8 @@ struct PatientDetail: Decodable, Equatable, Identifiable {
     let heightCm: Double?
     let emergencyContact: String?
     let medicalHistory: String?
-    let doctorNotes: String?
-    let assignedDoctors: [UserRef]
+    let practitionerNotes: String?
+    let assignedPractitioners: [UserRef]
     let healthRecords: [HealthRecord]
 
     var age: Int? { PatientAge.years(from: dateOfBirth) }

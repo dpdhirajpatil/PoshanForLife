@@ -8,7 +8,7 @@ import SwiftUI
 /// only for challenge assignments.
 ///
 /// **No service description.** The prompt asks for one, but `ServiceRefDto`
-/// doesn't carry it and the catalogue endpoint that does is `@AdminOrDoctor`
+/// doesn't carry it and the catalogue endpoint that does is `@AdminOrPractitioner`
 /// (a patient gets 403). Everything below is drawn from the assignment itself.
 struct ProgrammeDetailView: View {
 
@@ -62,8 +62,8 @@ struct ProgrammeDetailView: View {
                 .themedHeading(size: 22)
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let doctor = assignment.assignedDoctor {
-                Text("with \(doctor.name)")
+            if let practitioner = assignment.assignedPractitioner {
+                Text("with \(practitioner.name)")
                     .font(.bodyFont(size: 15))
                     .foregroundStyle(theme.onBackground.opacity(0.7))
             }

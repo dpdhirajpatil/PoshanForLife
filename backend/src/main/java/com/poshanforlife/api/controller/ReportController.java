@@ -8,8 +8,8 @@ import com.poshanforlife.api.dto.ReportListResponseDto;
 import com.poshanforlife.api.dto.ReportUploadResponseDto;
 import com.poshanforlife.api.dto.UpdateReportRequest;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctor;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitioner;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.ReportService;
 import jakarta.validation.Valid;
@@ -35,9 +35,9 @@ import java.util.UUID;
 
 /**
  * Manual report records + the AI-powered InBody PDF upload pipeline. list
- * and get are ADMIN+DOCTOR+PATIENT (DOCTOR scoped to their patients, PATIENT
+ * and get are ADMIN+PRACTITIONER+PATIENT (PRACTITIONER scoped to their patients, PATIENT
  * force-scoped to their own record — see ReportService); create, upload and
- * update remain ADMIN+DOCTOR only; delete is ADMIN-only (hard delete).
+ * update remain ADMIN+PRACTITIONER only; delete is ADMIN-only (hard delete).
  */
 @RestController
 @RequestMapping("/api/v1/reports")
@@ -47,7 +47,7 @@ public class ReportController {
     private final ReportService reportService;
 
     @GetMapping
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<ReportListResponseDto> list(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String type,
@@ -65,7 +65,7 @@ public class ReportController {
     }
 
     @PostMapping
-    @AdminOrDoctor
+    @AdminOrPractitioner
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ReportDetailDto> create(@Valid @RequestBody CreateReportRequest request,
                                                @AuthenticationPrincipal AuthenticatedUser caller) {
@@ -74,7 +74,7 @@ public class ReportController {
 
     /** RATE LIMITED to 10 requests per IP per hour. */
     @PostMapping("/upload")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     @RateLimit(requests = 10, windowSeconds = 3600)
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<ReportUploadResponseDto> upload(@RequestParam("patientId") UUID patientId,
@@ -84,14 +84,14 @@ public class ReportController {
     }
 
     @GetMapping("/{id}")
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<ReportDetailDto> get(@PathVariable UUID id,
                                             @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(reportService.get(id, caller));
     }
 
     @PatchMapping("/{id}")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<ReportDetailDto> update(@PathVariable UUID id,
                                                @Valid @RequestBody UpdateReportRequest request,
                                                @AuthenticationPrincipal AuthenticatedUser caller) {

@@ -60,7 +60,7 @@ text { fill: #1b2330; font-family: "IBM Plex Sans", "Segoe UI", Helvetica, Arial
         <circle class="person" cx="160" cy="30" r="14"/>
         <rect class="person" x="60" y="46" width="200" height="56" rx="14"/>
         <text class="bt" x="160" y="70" text-anchor="middle">Staff</text>
-        <text class="sub" x="160" y="88" text-anchor="middle">[Person] Admin, Doctor</text>
+        <text class="sub" x="160" y="88" text-anchor="middle">[Person] Admin, Practitioner</text>
         <circle class="person" cx="580" cy="30" r="14"/>
         <rect class="person" x="480" y="46" width="200" height="56" rx="14"/>
         <text class="bt" x="580" y="70" text-anchor="middle">Patient · Lead</text>

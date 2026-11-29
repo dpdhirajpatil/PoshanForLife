@@ -1,13 +1,11 @@
 package com.poshanforlife.android.core.domain.model
 
 /**
- * Mirrors the backend's Role enum (ADMIN, DOCTOR, PATIENT, LEAD). DOCTOR's
- * UI-facing label is "Practitioner" everywhere in this app — only the wire
- * value stays DOCTOR, to match the backend contract.
+ * Mirrors the backend's Role enum (ADMIN, PRACTITIONER, PATIENT, LEAD).
  */
 enum class Role {
     ADMIN,
-    DOCTOR,
+    PRACTITIONER,
     PATIENT,
     LEAD,
     /** Unrecognized wire value (backend enum drift) — treated as logged out, never crashes. */

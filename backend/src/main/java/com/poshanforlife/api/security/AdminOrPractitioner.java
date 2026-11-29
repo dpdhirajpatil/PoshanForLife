@@ -8,12 +8,12 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Endpoint available to both staff roles. DOCTOR data scoping (own patients/
+ * Endpoint available to both staff roles. PRACTITIONER data scoping (own patients/
  * leads/transactions only) is enforced in the service layer per feature,
  * using the {@code AuthenticatedUser} principal's id.
  */
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
-@PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR')")
-public @interface AdminOrDoctor {
+@PreAuthorize("hasAnyRole('ADMIN', 'PRACTITIONER')")
+public @interface AdminOrPractitioner {
 }

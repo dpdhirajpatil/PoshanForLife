@@ -14,7 +14,7 @@ import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
 import com.poshanforlife.api.repository.SessionRepository;
@@ -56,7 +56,7 @@ class TransactionServiceTest {
     @Mock
     private OrderRepository orderRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private ProgrammeRepository programmeRepository;
     @Mock
@@ -79,7 +79,7 @@ class TransactionServiceTest {
         TransactionFactory transactionFactory =
                 new TransactionFactory(transactionRepository, transactionNumbers, userRepository);
         transactionService = new TransactionService(transactionRepository, orderRepository,
-                doctorPatientRepository, programmeRepository, sessionRepository,
+                practitionerPatientRepository, programmeRepository, sessionRepository,
                 challengeRepository, transactionFactory);
         admin = newUser("Admin", Role.ADMIN);
         patient = newUser("Pat Kumar", Role.PATIENT);
@@ -178,23 +178,23 @@ class TransactionServiceTest {
     }
 
     @Test
-    void doctorPractitionerFilterIsIgnored() {
-        User doctor = newUser("Dr. Jones", Role.DOCTOR);
-        AuthenticatedUser doctorCaller =
-                new AuthenticatedUser(doctor.getId().toString(), "doc@poshan.test", Role.DOCTOR);
+    void practitionerPractitionerFilterIsIgnored() {
+        User practitioner = newUser("Dr. Jones", Role.PRACTITIONER);
+        AuthenticatedUser practitionerCaller =
+                new AuthenticatedUser(practitioner.getId().toString(), "doc@poshan.test", Role.PRACTITIONER);
         Page<Transaction> empty = new PageImpl<>(List.of());
-        when(transactionRepository.search(any(), any(), isNull(), eq(doctor.getId()),
+        when(transactionRepository.search(any(), any(), isNull(), eq(practitioner.getId()),
                 eq(""), any(), any(), any())).thenReturn(empty);
         TransactionRepository.TransactionTotals totals = mock(TransactionRepository.TransactionTotals.class);
         when(totals.getTotalAmount()).thenReturn(BigDecimal.ZERO);
         when(totals.getTotalCredit()).thenReturn(BigDecimal.ZERO);
-        when(transactionRepository.sumTotals(any(), any(), isNull(), eq(doctor.getId()),
+        when(transactionRepository.sumTotals(any(), any(), isNull(), eq(practitioner.getId()),
                 eq(""), any(), any())).thenReturn(totals);
 
-        // an ADMIN-only userId filter passed by a DOCTOR caller must not narrow their own scope
-        transactionService.list(null, admin.getId(), null, null, null, null, 1, 10, doctorCaller);
+        // an ADMIN-only userId filter passed by a PRACTITIONER caller must not narrow their own scope
+        transactionService.list(null, admin.getId(), null, null, null, null, 1, 10, practitionerCaller);
 
-        verify(transactionRepository).search(any(), any(), isNull(), eq(doctor.getId()),
+        verify(transactionRepository).search(any(), any(), isNull(), eq(practitioner.getId()),
                 eq(""), any(), any(), any());
     }
 
@@ -215,16 +215,16 @@ class TransactionServiceTest {
     }
 
     @Test
-    void doctorCannotAccessUnassignedPatientsTransaction() {
-        User doctor = newUser("Dr. Jones", Role.DOCTOR);
-        AuthenticatedUser doctorCaller =
-                new AuthenticatedUser(doctor.getId().toString(), "doc@poshan.test", Role.DOCTOR);
+    void practitionerCannotAccessUnassignedPatientsTransaction() {
+        User practitioner = newUser("Dr. Jones", Role.PRACTITIONER);
+        AuthenticatedUser practitionerCaller =
+                new AuthenticatedUser(practitioner.getId().toString(), "doc@poshan.test", Role.PRACTITIONER);
         Transaction tx = transaction("500.00", "0");
         when(transactionRepository.findById(tx.getId())).thenReturn(Optional.of(tx));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> transactionService.get(tx.getId(), doctorCaller))
+        assertThatThrownBy(() -> transactionService.get(tx.getId(), practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

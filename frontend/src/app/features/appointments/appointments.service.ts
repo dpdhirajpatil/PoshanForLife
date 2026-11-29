@@ -5,7 +5,7 @@ import { Appointment, AppointmentStatus } from '../../core/models/appointment.mo
 import { ApiService } from '../../core/services/api.service';
 
 export interface AppointmentListQuery {
-  /** ADMIN only — DOCTOR/PATIENT are hard-scoped to their own appointments server-side. */
+  /** ADMIN only — PRACTITIONER/PATIENT are hard-scoped to their own appointments server-side. */
   practitionerId?: string;
   patientId?: string;
   status?: AppointmentStatus;

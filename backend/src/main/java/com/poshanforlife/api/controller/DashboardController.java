@@ -2,7 +2,7 @@ package com.poshanforlife.api.controller;
 
 import com.poshanforlife.api.dto.ApiResponse;
 import com.poshanforlife.api.dto.DashboardStatsDto;
-import com.poshanforlife.api.security.AdminOrDoctor;
+import com.poshanforlife.api.security.AdminOrPractitioner;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/dashboard")
 @RequiredArgsConstructor
-@AdminOrDoctor
+@AdminOrPractitioner
 public class DashboardController {
 
     private final DashboardService dashboardService;

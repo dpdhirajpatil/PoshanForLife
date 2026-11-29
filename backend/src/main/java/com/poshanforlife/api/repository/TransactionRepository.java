@@ -28,7 +28,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     /**
      * search must be non-null — pass "" for no filter (null String params in
      * lower()/concat() bind as bytea on Postgres). from/to are always set —
-     * the service substitutes an open range. practitionerId/doctorId/
+     * the service substitutes an open range. practitionerId/callerPractitionerId/
      * catalogueType/paymentType null = unfiltered. Keep the WHERE clause in
      * sync with {@link #sumTotals} below — same predicate, aggregated instead
      * of paged, so the summary reflects the whole filtered set.
@@ -40,8 +40,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
               and (:catalogueType is null or (t.order.patientProgramme is not null
                    and t.order.patientProgramme.serviceType = :catalogueType))
               and (:practitionerId is null or t.createdBy.id = :practitionerId)
-              and (:doctorId is null or exists (select 1 from DoctorPatient dp
-                   where dp.doctor.id = :doctorId and dp.patient.id = t.patient.id))
+              and (:callerPractitionerId is null or exists (select 1 from PractitionerPatient dp
+                   where dp.practitioner.id = :callerPractitionerId and dp.patient.id = t.patient.id))
               and (:search = ''
                    or lower(t.patient.name) like lower(concat('%', :search, '%'))
                    or lower(t.patient.email) like lower(concat('%', :search, '%')))
@@ -50,7 +50,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     Page<Transaction> search(@Param("paymentType") PaymentType paymentType,
                              @Param("catalogueType") CatalogueItemType catalogueType,
                              @Param("practitionerId") UUID practitionerId,
-                             @Param("doctorId") UUID doctorId,
+                             @Param("callerPractitionerId") UUID callerPractitionerId,
                              @Param("search") String search,
                              @Param("from") Instant from,
                              @Param("to") Instant to,
@@ -65,8 +65,8 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
               and (:catalogueType is null or (t.order.patientProgramme is not null
                    and t.order.patientProgramme.serviceType = :catalogueType))
               and (:practitionerId is null or t.createdBy.id = :practitionerId)
-              and (:doctorId is null or exists (select 1 from DoctorPatient dp
-                   where dp.doctor.id = :doctorId and dp.patient.id = t.patient.id))
+              and (:callerPractitionerId is null or exists (select 1 from PractitionerPatient dp
+                   where dp.practitioner.id = :callerPractitionerId and dp.patient.id = t.patient.id))
               and (:search = ''
                    or lower(t.patient.name) like lower(concat('%', :search, '%'))
                    or lower(t.patient.email) like lower(concat('%', :search, '%')))
@@ -75,7 +75,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID> 
     TransactionTotals sumTotals(@Param("paymentType") PaymentType paymentType,
                                @Param("catalogueType") CatalogueItemType catalogueType,
                                @Param("practitionerId") UUID practitionerId,
-                               @Param("doctorId") UUID doctorId,
+                               @Param("callerPractitionerId") UUID callerPractitionerId,
                                @Param("search") String search,
                                @Param("from") Instant from,
                                @Param("to") Instant to);

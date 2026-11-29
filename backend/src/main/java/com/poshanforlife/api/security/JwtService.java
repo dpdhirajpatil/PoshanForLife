@@ -51,9 +51,17 @@ public class JwtService {
             return Optional.of(new AuthenticatedUser(
                     claims.getSubject(),
                     claims.get("email", String.class),
-                    Role.valueOf(claims.get("role", String.class))));
+                    parseRole(claims.get("role", String.class))));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    /**
+     * Tokens issued before V21 (role renamed DOCTOR → PRACTITIONER) still say
+     * DOCTOR. Accept it until they've all expired; safe to remove afterwards.
+     */
+    private static Role parseRole(String role) {
+        return "DOCTOR".equals(role) ? Role.PRACTITIONER : Role.valueOf(role);
     }
 }

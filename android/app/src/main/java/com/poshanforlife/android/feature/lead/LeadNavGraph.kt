@@ -52,7 +52,7 @@ fun NavGraphBuilder.leadGraph(navController: NavController) {
                     )
                     // Reuses AN-04's tracking screens verbatim — same cross-graph reuse
                     // convention as AN-09's detail-screen sharing; LEAD's health-record
-                    // writes are explicitly authorized server-side (@AdminOrDoctorOrPatientOrLead).
+                    // writes are explicitly authorized server-side (@AdminOrPractitionerOrPatientOrLead).
                     TRACK_ROUTE -> TrackScreen(onOpenGoals = { navController.navigate(GOALS_DETAIL_ROUTE) })
                     GOALS_TAB_ROUTE -> GoalsScreen()
                     PROFILE_ROUTE -> LeadProfileScreen()

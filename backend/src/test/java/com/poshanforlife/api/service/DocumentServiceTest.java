@@ -22,7 +22,7 @@ import com.poshanforlife.api.entity.CatalogueItemType;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.DocumentRepository;
 import com.poshanforlife.api.repository.LeadRepository;
 import com.poshanforlife.api.repository.OrderRepository;
@@ -63,7 +63,7 @@ class DocumentServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private OrderRepository orderRepository;
     @Mock
@@ -82,33 +82,33 @@ class DocumentServiceTest {
     private DocumentService documentService;
 
     private User admin;
-    private User doctor;
-    private User otherDoctor;
+    private User practitioner;
+    private User otherPractitioner;
     private User patient;
     private AuthenticatedUser adminCaller;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
 
     @BeforeEach
     void setUp() {
         documentService = new DocumentService(documentRepository, leadRepository, userRepository,
-                doctorPatientRepository, orderRepository, programmeRepository, sessionRepository,
+                practitionerPatientRepository, orderRepository, programmeRepository, sessionRepository,
                 challengeRepository, transactionNumbers, pdfRenderer, documentStorageService);
 
         admin = newUser("Admin", Role.ADMIN);
-        doctor = newUser("Dr Priya", Role.DOCTOR);
-        otherDoctor = newUser("Dr Arjun", Role.DOCTOR);
+        practitioner = newUser("Dr Priya", Role.PRACTITIONER);
+        otherPractitioner = newUser("Dr Arjun", Role.PRACTITIONER);
         patient = newUser("Pat", Role.PATIENT);
         adminCaller = new AuthenticatedUser(admin.getId().toString(), "admin@poshan.test", Role.ADMIN);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
 
         lenient().when(userRepository.getReferenceById(admin.getId())).thenReturn(admin);
-        lenient().when(userRepository.getReferenceById(doctor.getId())).thenReturn(doctor);
+        lenient().when(userRepository.getReferenceById(practitioner.getId())).thenReturn(practitioner);
         lenient().when(documentRepository.save(any(Document.class))).thenAnswer(inv -> withId(inv.getArgument(0)));
     }
 
     @Test
     void create_estimateForLead_generatesEstimateNumberAndDefaultValidForDays() {
-        Lead lead = newLead(doctor);
+        Lead lead = newLead(practitioner);
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
         when(transactionNumbers.nextEstimateNumber()).thenReturn("EST-202607-0001");
         CreateDocumentRequest request = new CreateDocumentRequest(DocumentType.ESTIMATE, lead.getId(), null,
@@ -176,25 +176,25 @@ class DocumentServiceTest {
     }
 
     @Test
-    void create_doctorCannotCreateForUnassignedLead() {
-        Lead lead = newLead(otherDoctor);
+    void create_practitionerCannotCreateForUnassignedLead() {
+        Lead lead = newLead(otherPractitioner);
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
         CreateDocumentRequest request = new CreateDocumentRequest(DocumentType.ESTIMATE, lead.getId(), null,
                 List.of(new CreateDocumentItemRequest("X", null, null, 1, BigDecimal.ONE)), null, null, null);
 
-        assertThatThrownBy(() -> documentService.create(request, doctorCaller))
+        assertThatThrownBy(() -> documentService.create(request, practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void create_doctorCannotCreateForUnassignedPatient() {
+    void create_practitionerCannotCreateForUnassignedPatient() {
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
         CreateDocumentRequest request = new CreateDocumentRequest(DocumentType.INVOICE, null, patient.getId(),
                 List.of(new CreateDocumentItemRequest("X", null, null, 1, BigDecimal.ONE)), null, null, null);
 
-        assertThatThrownBy(() -> documentService.create(request, doctorCaller))
+        assertThatThrownBy(() -> documentService.create(request, practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

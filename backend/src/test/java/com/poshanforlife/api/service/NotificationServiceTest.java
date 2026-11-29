@@ -42,8 +42,8 @@ class NotificationServiceTest {
     @BeforeEach
     void setUp() {
         notificationService = new NotificationService(notificationRepository, fcmPushService);
-        recipient = newUser("Dr Priya", Role.DOCTOR);
-        caller = new AuthenticatedUser(recipient.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        recipient = newUser("Dr Priya", Role.PRACTITIONER);
+        caller = new AuthenticatedUser(recipient.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.poshanforlife.api.dto.ApiResponse;
 import com.poshanforlife.api.dto.OrderDetailDto;
 import com.poshanforlife.api.dto.OrderListItemDto;
 import com.poshanforlife.api.dto.UpdateOrderRequest;
-import com.poshanforlife.api.security.AdminOrDoctor;
+import com.poshanforlife.api.security.AdminOrPractitioner;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.OrderService;
 import jakarta.validation.Valid;
@@ -31,7 +31,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/orders")
 @RequiredArgsConstructor
-@AdminOrDoctor
+@AdminOrPractitioner
 public class OrderController {
 
     private final OrderService orderService;

@@ -20,7 +20,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.PatientProgrammeRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
@@ -70,7 +70,7 @@ class PatientProgrammeServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private TransactionNumbers transactionNumbers;
     @Mock
@@ -91,7 +91,7 @@ class PatientProgrammeServiceTest {
                 new TransactionFactory(transactionRepository, transactionNumbers, userRepository);
         service = new PatientProgrammeService(patientProgrammeRepository, orderRepository,
                 transactionRepository, programmeRepository, sessionRepository,
-                challengeRepository, userRepository, doctorPatientRepository,
+                challengeRepository, userRepository, practitionerPatientRepository,
                 transactionFactory, badgeEvaluationService);
         admin = newUser("Admin", Role.ADMIN);
         patient = newUser("Pat Kumar", Role.PATIENT);
@@ -213,15 +213,15 @@ class PatientProgrammeServiceTest {
     }
 
     @Test
-    void doctorScopedToOwnPatients() {
-        User doctor = newUser("Dr. Jones", Role.DOCTOR);
-        AuthenticatedUser doctorCaller =
-                new AuthenticatedUser(doctor.getId().toString(), "doc@poshan.test", Role.DOCTOR);
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+    void practitionerScopedToOwnPatients() {
+        User practitioner = newUser("Dr. Jones", Role.PRACTITIONER);
+        AuthenticatedUser practitionerCaller =
+                new AuthenticatedUser(practitioner.getId().toString(), "doc@poshan.test", Role.PRACTITIONER);
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> service.create(patient.getId(),
-                request(CatalogueItemType.SESSION, UUID.randomUUID(), null, null), doctorCaller))
+                request(CatalogueItemType.SESSION, UUID.randomUUID(), null, null), practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 

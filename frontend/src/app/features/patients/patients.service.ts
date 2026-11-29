@@ -11,8 +11,8 @@ import { ApiService } from '../../core/services/api.service';
 
 export interface PatientListQuery {
   search?: string;
-  /** ADMIN only — the backend hard-scopes DOCTOR callers regardless. */
-  doctorId?: string;
+  /** ADMIN only — the backend hard-scopes PRACTITIONER callers regardless. */
+  practitionerId?: string;
   page: number;
   limit: number;
 }
@@ -29,10 +29,10 @@ export interface CreatePatientPayload {
   heightCm?: number;
   emergencyContact?: string;
   medicalHistory?: string;
-  assignedDoctorId?: string;
+  assignedPractitionerId?: string;
 }
 
-export type UpdatePatientPayload = Partial<Omit<CreatePatientPayload, 'email' | 'password' | 'assignedDoctorId'>>;
+export type UpdatePatientPayload = Partial<Omit<CreatePatientPayload, 'email' | 'password' | 'assignedPractitionerId'>>;
 
 @Injectable({ providedIn: 'root' })
 export class PatientsService {

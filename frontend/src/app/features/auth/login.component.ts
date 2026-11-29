@@ -29,7 +29,7 @@ import { AuthService } from '../../core/services/auth.service';
       <mat-card appearance="outlined" class="login-card">
         <mat-card-header>
           <mat-card-title>Poshan for Life</mat-card-title>
-          <mat-card-subtitle>Admin / Doctor portal</mat-card-subtitle>
+          <mat-card-subtitle>Admin / Practitioner portal</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>
           <form [formGroup]="form" (ngSubmit)="submit()">

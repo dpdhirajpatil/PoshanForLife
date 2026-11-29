@@ -178,8 +178,8 @@ enum LocalDay {
 
 /// `POST /patients/{patientId}/programmes` body. Exactly one of the three ids
 /// is set, matching `serviceType`. `priceInr` overrides the catalogue price
-/// (pre-filled from it, so normally equal). `assignedDoctorId` is left out: a
-/// DOCTOR caller is always recorded as the assigned doctor.
+/// (pre-filled from it, so normally equal). `assignedPractitionerId` is left out: a
+/// PRACTITIONER caller is always recorded as the assigned practitioner.
 struct AssignServiceRequest: Encodable, Equatable {
     let serviceType: String
     var programmeId: String? = nil

@@ -22,7 +22,7 @@ struct ReportDetailView: View {
     @State private var deleteError: String?
 
     private var role: UserRole? { authViewModel.state.user?.role }
-    private var canEdit: Bool { role == .admin || role == .doctor }
+    private var canEdit: Bool { role == .admin || role == .practitioner }
     private var canDelete: Bool { role == .admin }
 
     var body: some View {

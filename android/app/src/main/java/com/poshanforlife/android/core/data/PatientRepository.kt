@@ -14,12 +14,12 @@ import com.poshanforlife.android.core.network.UserDetailDto
 interface PatientRepository {
     suspend fun getMe(): Result<UserDetailDto>
 
-    /** Practitioner's own assigned patients (server-scoped for a DOCTOR caller). */
+    /** Practitioner's own assigned patients (server-scoped for a PRACTITIONER caller). */
     suspend fun listPatients(search: String? = null): Result<List<PatientSummaryDto>>
 
     suspend fun getPatientDetail(patientId: String): Result<PatientDetailDto>
 
-    suspend fun updateDoctorNotes(patientId: String, notes: String): Result<PatientDetailDto>
+    suspend fun updatePractitionerNotes(patientId: String, notes: String): Result<PatientDetailDto>
 
     /** Null data means "no health records yet" (not an error). */
     suspend fun getLatestHealthRecord(patientId: String): Result<HealthRecordDto?>

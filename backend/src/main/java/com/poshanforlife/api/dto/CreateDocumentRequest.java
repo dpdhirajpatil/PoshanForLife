@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * Exactly one of leadId/patientId must be set (service-layer 422, mirrored by
- * the DB CHECK constraint) — a DOCTOR caller must own that lead/patient.
+ * the DB CHECK constraint) — a PRACTITIONER caller must own that lead/patient.
  * validForDays only applies to (and is only accepted for) documentType=estimate.
  */
 public record CreateDocumentRequest(

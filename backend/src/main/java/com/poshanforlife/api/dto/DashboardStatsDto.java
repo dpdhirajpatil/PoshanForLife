@@ -4,8 +4,8 @@ import java.util.List;
 
 /**
  * GET /api/v1/dashboard/stats — a single role-aware aggregation. attentionPatients
- * is populated for DOCTOR callers only (null for ADMIN); assignmentOverview
- * is populated for ADMIN callers only (null for DOCTOR).
+ * is populated for PRACTITIONER callers only (null for ADMIN); assignmentOverview
+ * is populated for ADMIN callers only (null for PRACTITIONER).
  */
 public record DashboardStatsDto(
         DashboardKpisDto kpis,
@@ -14,5 +14,5 @@ public record DashboardStatsDto(
         List<BodyCompositionPointDto> bodyCompositionScatter,
         List<DashboardActivityDto> recentActivity,
         List<AttentionPatientDto> attentionPatients,
-        List<DoctorPatientCountDto> assignmentOverview) {
+        List<PractitionerPatientCountDto> assignmentOverview) {
 }

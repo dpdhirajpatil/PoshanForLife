@@ -32,7 +32,7 @@ function cssVar(name: string): string {
 
 /**
  * The default landing page after login. One aggregation call
- * (GET /dashboard/stats) drives everything below; ADMIN and DOCTOR callers
+ * (GET /dashboard/stats) drives everything below; ADMIN and PRACTITIONER callers
  * get different scoping (org-wide vs. own patients/leads) and different
  * role-conditional sections (assignment overview vs. attention patients) —
  * see DashboardService on the backend for exactly what's scoped how.
@@ -52,7 +52,7 @@ function cssVar(name: string): string {
   template: `
     <div class="page-header">
       <h1>Dashboard</h1>
-      @if (!isDoctor()) {
+      @if (!isPractitioner()) {
         <button mat-flat-button color="primary" (click)="openCreateLead()">
           <mat-icon>person_add</mat-icon>
           Add lead
@@ -83,8 +83,8 @@ function cssVar(name: string): string {
           <span class="stat-label">Total patients</span>
         </mat-card>
         <mat-card appearance="outlined" class="stat-card">
-          <span class="stat-value">{{ s.kpis.activeDoctors }}</span>
-          <span class="stat-label">Active doctors</span>
+          <span class="stat-value">{{ s.kpis.activePractitioners }}</span>
+          <span class="stat-label">Active practitioners</span>
         </mat-card>
         <mat-card appearance="outlined" class="stat-card">
           <span class="stat-value">{{ s.kpis.reportsThisMonth }}</span>
@@ -94,7 +94,7 @@ function cssVar(name: string): string {
           <span class="stat-value">{{ s.kpis.avgInBodyScore ?? '—' }}</span>
           <span class="stat-label">Avg. BMI</span>
         </mat-card>
-        @if (isDoctor()) {
+        @if (isPractitioner()) {
           <mat-card appearance="outlined" class="stat-card">
             <span class="stat-value">{{ s.kpis.myPatients ?? 0 }}</span>
             <span class="stat-label">My patients</span>
@@ -165,7 +165,7 @@ function cssVar(name: string): string {
           }
         </mat-card>
 
-        @if (isDoctor()) {
+        @if (isPractitioner()) {
           <mat-card appearance="outlined" class="side-card">
             <h2>Needs attention</h2>
             @if (!s.attentionPatients || s.attentionPatients.length === 0) {
@@ -185,13 +185,13 @@ function cssVar(name: string): string {
           <mat-card appearance="outlined" class="side-card">
             <h2>Assignment overview</h2>
             @if (!s.assignmentOverview || s.assignmentOverview.length === 0) {
-              <p class="stub">No doctors yet.</p>
+              <p class="stub">No practitioners yet.</p>
             } @else {
               <ul class="assignment-list">
-                @for (row of s.assignmentOverview; track row.doctorId) {
+                @for (row of s.assignmentOverview; track row.practitionerId) {
                   <li>
-                    <span class="doctor-name">{{ row.doctorName }}</span>
-                    <span class="doctor-count">{{ row.patientCount }} patient{{ row.patientCount === 1 ? '' : 's' }}</span>
+                    <span class="practitioner-name">{{ row.practitionerName }}</span>
+                    <span class="practitioner-count">{{ row.patientCount }} patient{{ row.patientCount === 1 ? '' : 's' }}</span>
                   </li>
                 }
               </ul>
@@ -372,7 +372,7 @@ function cssVar(name: string): string {
       border-bottom: none;
       padding-bottom: 0;
     }
-    .doctor-count {
+    .practitioner-count {
       color: var(--muted-foreground);
       font-size: 0.85rem;
     }
@@ -414,7 +414,7 @@ export class DashboardPageComponent {
 
   protected readonly loading = signal(true);
   protected readonly stats = signal<DashboardStats | null>(null);
-  protected readonly isDoctor = computed(() => this.authService.currentUser()?.role === 'DOCTOR');
+  protected readonly isPractitioner = computed(() => this.authService.currentUser()?.role === 'PRACTITIONER');
 
   protected readonly hasTrendData = computed(() =>
     (this.stats()?.pbfSixMonthTrend ?? []).some((p) => p.avgBodyFatPct !== null),

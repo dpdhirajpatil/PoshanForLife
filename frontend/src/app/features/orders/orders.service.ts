@@ -24,7 +24,7 @@ export interface UpdateOrderPayload {
 
 /**
  * Orders are created by the assign-a-service flow, never directly — the
- * backend has no POST /orders. DOCTOR callers are auto-scoped server-side.
+ * backend has no POST /orders. PRACTITIONER callers are auto-scoped server-side.
  */
 @Injectable({ providedIn: 'root' })
 export class OrdersService {

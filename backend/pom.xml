@@ -15,7 +15,7 @@
     <artifactId>api</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>poshan-api</name>
-    <description>Poshan for Life - Admin/Doctor portal API</description>
+    <description>Poshan for Life - Admin/Practitioner portal API</description>
 
     <properties>
         <java.version>25</java.version>

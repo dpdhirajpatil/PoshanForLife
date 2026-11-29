@@ -3,9 +3,9 @@ package com.poshanforlife.api.dto;
 import java.math.BigDecimal;
 
 /**
- * totalPatients/activeDoctors/reportsThisMonth/pendingReviews/followupToday
+ * totalPatients/activePractitioners/reportsThisMonth/pendingReviews/followupToday
  * are scoped to the caller (all-org for ADMIN, own patients/leads for
- * DOCTOR) — see DashboardService. myPatients is DOCTOR-only (the doctor's
+ * PRACTITIONER) — see DashboardService. myPatients is PRACTITIONER-only (the practitioner's
  * own assigned-patient count); null for ADMIN, where it would be redundant
  * with totalPatients. avgInBodyScore is the average BMI across each visible
  * patient's most recent health record (same definition as
@@ -13,7 +13,7 @@ import java.math.BigDecimal;
  */
 public record DashboardKpisDto(
         long totalPatients,
-        long activeDoctors,
+        long activePractitioners,
         long reportsThisMonth,
         BigDecimal avgInBodyScore,
         Long myPatients,

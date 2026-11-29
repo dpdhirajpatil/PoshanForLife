@@ -4,9 +4,9 @@ import { AdminAppointmentsOverviewComponent } from './admin-appointments-overvie
 import { PractitionerScheduleComponent } from './practitioner-schedule.component';
 
 /**
- * DOCTOR sees their own day/week schedule; ADMIN sees the org-wide filterable
+ * PRACTITIONER sees their own day/week schedule; ADMIN sees the org-wide filterable
  * overview — same role-branch convention as DashboardPageComponent's
- * isDoctor computed.
+ * isPractitioner computed.
  */
 @Component({
   selector: 'app-appointments-page',
@@ -17,7 +17,7 @@ import { PractitionerScheduleComponent } from './practitioner-schedule.component
       <h1>Appointments</h1>
     </div>
 
-    @if (isDoctor()) {
+    @if (isPractitioner()) {
       <app-practitioner-schedule />
     } @else {
       <app-admin-appointments-overview />
@@ -39,5 +39,5 @@ import { PractitionerScheduleComponent } from './practitioner-schedule.component
 export class AppointmentsPageComponent {
   private readonly authService = inject(AuthService);
 
-  protected readonly isDoctor = computed(() => this.authService.currentUser()?.role === 'DOCTOR');
+  protected readonly isPractitioner = computed(() => this.authService.currentUser()?.role === 'PRACTITIONER');
 }

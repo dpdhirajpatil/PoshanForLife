@@ -11,7 +11,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatListModule } from '@angular/material/list';
 import { computed } from '@angular/core';
 import { ApiError } from '../../core/models/api-response.model';
-import { DoctorRef } from '../../core/models/patient.model';
+import { PractitionerRef } from '../../core/models/patient.model';
 import { UserDetail } from '../../core/models/user.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -20,12 +20,12 @@ import { UsersService } from '../users/users.service';
 import { Assignment, AssignmentsService } from './assignments.service';
 
 /**
- * "Assigned doctors" panel on the patient detail page. Admins can add/remove
- * individual doctors (assignments API is admin-only); doctors get a read-only
+ * "Assigned practitioners" panel on the patient detail page. Admins can add/remove
+ * individual practitioners (assignments API is admin-only); practitioners get a read-only
  * list fed from the patient detail payload.
  */
 @Component({
-  selector: 'app-assigned-doctors-panel',
+  selector: 'app-assigned-practitioners-panel',
   standalone: true,
   imports: [
     ReactiveFormsModule,
@@ -41,22 +41,22 @@ import { Assignment, AssignmentsService } from './assignments.service';
   template: `
     <mat-card appearance="outlined">
       <mat-card-header>
-        <mat-card-title>Assigned doctors</mat-card-title>
+        <mat-card-title>Assigned practitioners</mat-card-title>
       </mat-card-header>
       <mat-card-content>
         @if (isAdmin) {
           @if (assignments().length === 0) {
-            <p class="empty">No doctors assigned yet.</p>
+            <p class="empty">No practitioners assigned yet.</p>
           }
           <mat-list>
             @for (a of assignments(); track a.id) {
               <mat-list-item>
                 <mat-icon matListItemIcon>stethoscope</mat-icon>
-                <span matListItemTitle>{{ a.doctor.name }}</span>
+                <span matListItemTitle>{{ a.practitioner.name }}</span>
                 <button
                   mat-icon-button
                   matListItemMeta
-                  aria-label="Remove doctor"
+                  aria-label="Remove practitioner"
                   (click)="remove(a)"
                 >
                   <mat-icon>close</mat-icon>
@@ -66,26 +66,26 @@ import { Assignment, AssignmentsService } from './assignments.service';
           </mat-list>
 
           <mat-form-field appearance="outline" class="add-field" subscriptSizing="dynamic">
-            <mat-label>Add doctor</mat-label>
+            <mat-label>Add practitioner</mat-label>
             <input
               matInput
-              [formControl]="doctorSearch"
+              [formControl]="practitionerSearch"
               [matAutocomplete]="auto"
-              placeholder="Search doctors"
+              placeholder="Search practitioners"
             />
             <mat-icon matPrefix>person_add</mat-icon>
             <mat-autocomplete #auto (optionSelected)="add($event.option.value)">
-              @for (doc of selectableDoctors(); track doc.id) {
+              @for (doc of selectablePractitioners(); track doc.id) {
                 <mat-option [value]="doc">{{ doc.name }} — {{ doc.email }}</mat-option>
               }
             </mat-autocomplete>
           </mat-form-field>
         } @else {
-          @if (fallbackDoctors().length === 0) {
-            <p class="empty">No doctors assigned yet.</p>
+          @if (fallbackPractitioners().length === 0) {
+            <p class="empty">No practitioners assigned yet.</p>
           }
           <mat-list>
-            @for (doc of fallbackDoctors(); track doc.id) {
+            @for (doc of fallbackPractitioners(); track doc.id) {
               <mat-list-item>
                 <mat-icon matListItemIcon>stethoscope</mat-icon>
                 <span matListItemTitle>{{ doc.name }}</span>
@@ -107,10 +107,10 @@ import { Assignment, AssignmentsService } from './assignments.service';
     }
   `,
 })
-export class AssignedDoctorsPanelComponent implements OnInit {
+export class AssignedPractitionersPanelComponent implements OnInit {
   readonly patientId = input.required<string>();
   /** Shown to non-admin users, who cannot call the assignments API. */
-  readonly fallbackDoctors = input<DoctorRef[]>([]);
+  readonly fallbackPractitioners = input<PractitionerRef[]>([]);
   /** Emitted after any successful add/remove so the parent can refresh. */
   readonly changed = output<void>();
 
@@ -121,17 +121,17 @@ export class AssignedDoctorsPanelComponent implements OnInit {
 
   protected readonly isAdmin = inject(AuthService).isAdmin();
   protected readonly assignments = signal<Assignment[]>([]);
-  private readonly doctors = signal<UserDetail[]>([]);
+  private readonly practitioners = signal<UserDetail[]>([]);
 
-  protected readonly doctorSearch = new FormControl<string | UserDetail>('', { nonNullable: true });
-  private readonly searchValue = toSignal(this.doctorSearch.valueChanges, { initialValue: '' });
+  protected readonly practitionerSearch = new FormControl<string | UserDetail>('', { nonNullable: true });
+  private readonly searchValue = toSignal(this.practitionerSearch.valueChanges, { initialValue: '' });
 
-  /** Active doctors not yet assigned, filtered by the search text. */
-  protected readonly selectableDoctors = computed(() => {
-    const assignedIds = new Set(this.assignments().map((a) => a.doctor.id));
+  /** Active practitioners not yet assigned, filtered by the search text. */
+  protected readonly selectablePractitioners = computed(() => {
+    const assignedIds = new Set(this.assignments().map((a) => a.practitioner.id));
     const raw = this.searchValue();
     const term = (typeof raw === 'string' ? raw : raw.name).trim().toLowerCase();
-    return this.doctors()
+    return this.practitioners()
       .filter((d) => d.isActive && !assignedIds.has(d.id))
       .filter(
         (d) =>
@@ -145,15 +145,15 @@ export class AssignedDoctorsPanelComponent implements OnInit {
     if (!this.isAdmin) return;
     this.reload();
     this.usersService
-      .list({ role: 'DOCTOR', page: 1, limit: 100 })
-      .subscribe((res) => this.doctors.set(res.data));
+      .list({ role: 'PRACTITIONER', page: 1, limit: 100 })
+      .subscribe((res) => this.practitioners.set(res.data));
   }
 
-  protected add(doctor: UserDetail): void {
-    this.doctorSearch.setValue('');
-    this.assignmentsService.create(doctor.id, this.patientId()).subscribe({
+  protected add(practitioner: UserDetail): void {
+    this.practitionerSearch.setValue('');
+    this.assignmentsService.create(practitioner.id, this.patientId()).subscribe({
       next: () => {
-        this.toast.success(`Assigned to ${doctor.name} — the doctor has been notified`);
+        this.toast.success(`Assigned to ${practitioner.name} — the practitioner has been notified`);
         this.reload();
         this.changed.emit();
       },
@@ -163,8 +163,8 @@ export class AssignedDoctorsPanelComponent implements OnInit {
 
   protected remove(assignment: Assignment): void {
     const data: ConfirmDialogData = {
-      title: 'Remove doctor',
-      message: `Remove ${assignment.doctor.name} from this patient? The patient and their history are kept.`,
+      title: 'Remove practitioner',
+      message: `Remove ${assignment.practitioner.name} from this patient? The patient and their history are kept.`,
       confirmLabel: 'Remove',
       destructive: true,
     };
@@ -175,7 +175,7 @@ export class AssignedDoctorsPanelComponent implements OnInit {
         if (!confirmed) return;
         this.assignmentsService.remove(assignment.id).subscribe({
           next: () => {
-            this.toast.success(`${assignment.doctor.name} removed`);
+            this.toast.success(`${assignment.practitioner.name} removed`);
             this.reload();
             this.changed.emit();
           },

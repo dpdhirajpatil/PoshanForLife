@@ -8,7 +8,7 @@ import com.poshanforlife.api.dto.ReportStatsDto;
 import com.poshanforlife.api.dto.ReportUploadResponseDto;
 import com.poshanforlife.api.dto.UpdateReportRequest;
 import com.poshanforlife.api.dto.UserRefDto;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.HealthRecord;
 import com.poshanforlife.api.entity.HealthRecordSource;
 import com.poshanforlife.api.entity.InBodyData;
@@ -22,7 +22,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.OcrExtractionException;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.ReportRepository;
 import com.poshanforlife.api.repository.UserRepository;
@@ -47,9 +47,9 @@ import java.util.UUID;
 
 /**
  * Manual report records (LAB/PRESCRIPTION/OTHER) plus the AI-powered InBody
- * PDF upload pipeline. Reads (list, get) are ADMIN+DOCTOR+PATIENT — DOCTOR
+ * PDF upload pipeline. Reads (list, get) are ADMIN+PRACTITIONER+PATIENT — PRACTITIONER
  * scoped to their assigned patients, PATIENT force-scoped to their own
- * record only. Writes (create, upload, update, delete) remain ADMIN+DOCTOR
+ * record only. Writes (create, upload, update, delete) remain ADMIN+PRACTITIONER
  * only — a PATIENT never creates/edits/deletes a report (see
  * ReportController's method-level annotations).
  *
@@ -68,7 +68,7 @@ public class ReportService {
     private final ReportRepository reportRepository;
     private final HealthRecordRepository healthRecordRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final ReportStorageService reportStorageService;
     private final PdfTextExtractionService pdfTextExtractionService;
     private final AnthropicExtractionService anthropicExtractionService;
@@ -93,19 +93,19 @@ public class ReportService {
         Instant monthStart = LocalDate.now(ZoneOffset.UTC).withDayOfMonth(1)
                 .atStartOfDay(ZoneOffset.UTC).toInstant();
 
-        // DOCTOR is scoped to their assigned patients; PATIENT is force-scoped to their
+        // PRACTITIONER is scoped to their assigned patients; PATIENT is force-scoped to their
         // own record regardless of any patientId the caller might try to pass — a PATIENT
-        // has no notion of "someone else's reports" at this endpoint. ADMIN/DOCTOR may
+        // has no notion of "someone else's reports" at this endpoint. ADMIN/PRACTITIONER may
         // additionally narrow to one patient via patientIdFilter (e.g. AN-09's patient
-        // detail screen) — safe for DOCTOR even without an extra access check, since the
-        // doctorId scoping below is ANDed in and already excludes unassigned patients.
-        UUID doctorId = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : null;
+        // detail screen) — safe for PRACTITIONER even without an extra access check, since the
+        // practitionerId scoping below is ANDed in and already excludes unassigned patients.
+        UUID practitionerId = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : null;
         UUID patientId = caller.role() == Role.PATIENT ? UUID.fromString(caller.id()) : patientIdFilter;
 
         Pageable pageable = PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending());
-        Page<Report> result = reportRepository.search(statusFilter, typeFilter, doctorId, patientId,
+        Page<Report> result = reportRepository.search(statusFilter, typeFilter, practitionerId, patientId,
                 term, from, to, pageable);
-        ReportRepository.ReportStats stats = reportRepository.countStats(statusFilter, typeFilter, doctorId,
+        ReportRepository.ReportStats stats = reportRepository.countStats(statusFilter, typeFilter, practitionerId,
                 patientId, term, from, to, monthStart,
                 ReportStatus.PENDING, ReportStatus.PROCESSING, ReportStatus.DONE, ReportStatus.ERROR);
 
@@ -133,7 +133,7 @@ public class ReportService {
     public ReportDetailDto get(UUID id, AuthenticatedUser caller) {
         Report report = findReport(id);
         // A PATIENT gets a plain 404 (not 403) on someone else's report id — unlike the
-        // DOCTOR/ADMIN AccessDeniedException path below, this must not confirm to the
+        // PRACTITIONER/ADMIN AccessDeniedException path below, this must not confirm to the
         // caller that a report with that id exists for a patient other than themselves.
         if (caller.role() == Role.PATIENT && !report.getPatient().getId().toString().equals(caller.id())) {
             throw new ResourceNotFoundException("Report", id);
@@ -210,8 +210,8 @@ public class ReportService {
                         + " expected fields were found in this report — please review the values below before saving.")
                     : List.of();
 
-            for (DoctorPatient dp : doctorPatientRepository.findByPatientId(patient.getId())) {
-                notificationService.create(dp.getDoctor(), Notification.TYPE_INBODY_REPORT, "InBody report ready",
+            for (PractitionerPatient dp : practitionerPatientRepository.findByPatientId(patient.getId())) {
+                notificationService.create(dp.getPractitioner(), Notification.TYPE_INBODY_REPORT, "InBody report ready",
                         "A new InBody report is ready for " + patient.getName(), "report", report.getId());
             }
 
@@ -264,8 +264,8 @@ public class ReportService {
     }
 
     private void requireAccess(UUID patientId, AuthenticatedUser caller) {
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                         UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }

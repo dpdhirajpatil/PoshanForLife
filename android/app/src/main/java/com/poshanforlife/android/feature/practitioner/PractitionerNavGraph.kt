@@ -83,7 +83,6 @@ private const val PRE_CALL_ROUTE = "practitioner/appointments/{appointmentId}/pr
 private const val VIDEO_CALL_ROUTE = "practitioner/appointments/{appointmentId}/call"
 private const val MORE_ROUTE = "practitioner/more"
 
-// Role value on the wire stays DOCTOR (see Role.kt) — only user-facing text says "Practitioner".
 // PoshanStaffTheme's nav shape: 4 primary bottom tabs + a "More" overflow tab (standard Android
 // overflow pattern) rather than the flat 8-tab bar this graph used to have — Orders/Products/
 // Invoices/Settings moved to full-screen routes reached from MoreMenuScreen instead.
@@ -170,7 +169,7 @@ fun NavGraphBuilder.practitionerGraph(navController: NavController) {
             )
         }
         composable(PRODUCTS_ROUTE) {
-            // Read-only for DOCTOR — see AdminNavGraph for the admin-mode instance of this same screen.
+            // Read-only for PRACTITIONER — see AdminNavGraph for the admin-mode instance of this same screen.
             ProductsScreen(
                 isAdmin = false,
                 onOpenProduct = { productId -> navController.navigate("practitioner/products/$productId") },

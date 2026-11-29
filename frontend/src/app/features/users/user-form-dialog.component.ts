@@ -134,7 +134,7 @@ export class UserFormDialogComponent {
   private readonly toast = inject(ToastService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly roles: Role[] = ['ADMIN', 'DOCTOR', 'PATIENT'];
+  protected readonly roles: Role[] = ['ADMIN', 'PRACTITIONER', 'PATIENT'];
   protected readonly isEdit = !!this.data.user;
   protected readonly saving = signal(false);
 
@@ -148,7 +148,7 @@ export class UserFormDialogComponent {
       '',
       this.isEdit ? [] : [Validators.required, Validators.minLength(8), Validators.pattern(/\d/)],
     ],
-    role: [this.data.user?.role ?? ('DOCTOR' as Role), Validators.required],
+    role: [this.data.user?.role ?? ('PRACTITIONER' as Role), Validators.required],
     phone: [this.data.user?.phone ?? ''],
     dateOfBirth: [this.data.user?.dateOfBirth ? new Date(this.data.user.dateOfBirth) : null],
   });

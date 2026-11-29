@@ -3,7 +3,7 @@
 //   :core              — network/, data/, domain/, di/, datastore/ (this file's
 //                         app/src/main/java/.../core/) — everything else depends on it
 //   :feature-patient    — feature/patient/
-//   :feature-practitioner — feature/practitioner/ (doctor role)
+//   :feature-practitioner — feature/practitioner/ (practitioner role)
 //   :feature-admin      — feature/admin/
 //   :feature-lead       — feature/lead/ (self-signup "health-only mode" accounts)
 //   :app                — MainActivity, PoshanApplication, AppNavGraph, ui/theme —

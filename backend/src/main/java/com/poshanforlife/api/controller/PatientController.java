@@ -7,8 +7,8 @@ import com.poshanforlife.api.dto.PatientStatsDto;
 import com.poshanforlife.api.dto.PatientSummaryDto;
 import com.poshanforlife.api.dto.UpdatePatientRequest;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctor;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitioner;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.PatientService;
 import jakarta.validation.Valid;
@@ -33,7 +33,7 @@ import java.util.UUID;
 
 /**
  * Deliberately annotated per-method rather than class-wide: a class-level
- * {@code @AdminOrDoctor} silently 403'd the patient app's own dashboard, which reads
+ * {@code @AdminOrPractitioner} silently 403'd the patient app's own dashboard, which reads
  * {@code GET /patients/{id}} for the caller's own record. Same defect (and same fix)
  * as DocumentController's — keep new endpoints explicitly annotated here.
  */
@@ -45,26 +45,26 @@ public class PatientController {
     private final PatientService patientService;
 
     @GetMapping
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<List<PatientSummaryDto>> list(
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) UUID doctorId,
+            @RequestParam(required = false) UUID practitionerId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int limit,
             @AuthenticationPrincipal AuthenticatedUser caller) {
-        Page<PatientSummaryDto> result = patientService.list(search, doctorId, page, limit, caller);
+        Page<PatientSummaryDto> result = patientService.list(search, practitionerId, page, limit, caller);
         return ApiResponse.ok(result.getContent(), result.getTotalElements(), page, limit);
     }
 
     @GetMapping("/stats")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<PatientStatsDto> stats(@AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(patientService.stats(caller));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<PatientDetailDto> create(@Valid @RequestBody CreatePatientRequest request,
                                                 @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(patientService.create(request, caller));
@@ -72,14 +72,14 @@ public class PatientController {
 
     /** PATIENT callers may read only their own record; PatientService enforces that (404 otherwise). */
     @GetMapping("/{id}")
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<PatientDetailDto> get(@PathVariable UUID id,
                                              @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(patientService.get(id, caller));
     }
 
     @PatchMapping("/{id}")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<PatientDetailDto> update(@PathVariable UUID id,
                                                 @Valid @RequestBody UpdatePatientRequest request,
                                                 @AuthenticationPrincipal AuthenticatedUser caller) {

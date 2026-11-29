@@ -1,7 +1,7 @@
 import Foundation
 
 /// Backs `OrdersView`. Reads are scoped server-side exactly like
-/// Leads/Patients/Documents — a DOCTOR sees only their own patients' orders,
+/// Leads/Patients/Documents — a PRACTITIONER sees only their own patients' orders,
 /// an ADMIN sees all — so there's no role param here at all.
 @MainActor
 final class OrdersViewModel: ObservableObject {

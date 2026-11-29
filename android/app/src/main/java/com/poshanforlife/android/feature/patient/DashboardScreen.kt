@@ -226,7 +226,7 @@ private fun StatColumn(label: String, value: String) {
 private fun ActiveProgrammeCard(programme: PatientProgrammeDto) {
     DashboardCard {
         Text(text = programme.catalogueItem?.name ?: "Programme", style = MaterialTheme.typography.titleLarge)
-        programme.assignedDoctor?.let {
+        programme.assignedPractitioner?.let {
             Text(
                 text = "with ${it.name}",
                 style = MaterialTheme.typography.bodyLarge,

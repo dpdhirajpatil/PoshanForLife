@@ -37,7 +37,7 @@ type ViewMode = 'board' | 'table';
 /**
  * Leads/CRM: header stats over the current filter set (minus stage), a
  * Kanban board grouped by stage, and a filterable/paginated table — toggle
- * between the two. DOCTOR callers see only their own assigned leads
+ * between the two. PRACTITIONER callers see only their own assigned leads
  * (enforced server-side).
  */
 @Component({

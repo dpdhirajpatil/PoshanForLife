@@ -26,15 +26,15 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
      * search must be non-null — pass "" for no filter (null String params in
      * lower()/concat() bind as bytea on Postgres). from/to are always set —
      * the service substitutes an open range, avoiding null-typed timestamp
-     * params. doctorId null = unscoped (ADMIN).
+     * params. practitionerId null = unscoped (ADMIN).
      */
     @EntityGraph(attributePaths = {"patient", "patientProgramme"})
     @Query("""
             select o from Order o
             where (:status is null or o.status = :status)
               and (:paymentStatus is null or o.paymentStatus = :paymentStatus)
-              and (:doctorId is null or exists (select 1 from DoctorPatient dp
-                   where dp.doctor.id = :doctorId and dp.patient.id = o.patient.id))
+              and (:practitionerId is null or exists (select 1 from PractitionerPatient dp
+                   where dp.practitioner.id = :practitionerId and dp.patient.id = o.patient.id))
               and (:search = ''
                    or lower(o.patient.name) like lower(concat('%', :search, '%'))
                    or lower(o.patient.email) like lower(concat('%', :search, '%')))
@@ -42,7 +42,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
             """)
     Page<Order> search(@Param("status") OrderStatus status,
                        @Param("paymentStatus") PaymentStatus paymentStatus,
-                       @Param("doctorId") UUID doctorId,
+                       @Param("practitionerId") UUID practitionerId,
                        @Param("search") String search,
                        @Param("from") Instant from,
                        @Param("to") Instant to,

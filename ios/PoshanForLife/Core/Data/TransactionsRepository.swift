@@ -2,14 +2,14 @@ import Foundation
 
 protocol TransactionsRepository: AnyObject {
     /// `practitionerId` maps to the backend's `userId` param — ADMIN-only;
-    /// a DOCTOR caller is always scoped to their own patients regardless of
+    /// a PRACTITIONER caller is always scoped to their own patients regardless of
     /// what's passed, so callers only need to send it when `isAdmin` is true.
     func list(practitionerId: String?, catalogue: ServiceType?, paymentType: PaymentType?, search: String?, dateFrom: String?, dateTo: String?) async -> Result<TransactionListResponse, APIError>
     func get(id: String) async -> Result<TransactionDetail, APIError>
 }
 
 /// `GET /transactions` is scoped server-side exactly like `/orders` — a
-/// DOCTOR sees only transactions for their own linked patients, an ADMIN
+/// PRACTITIONER sees only transactions for their own linked patients, an ADMIN
 /// sees all.
 final class TransactionsRepositoryImpl: TransactionsRepository {
 

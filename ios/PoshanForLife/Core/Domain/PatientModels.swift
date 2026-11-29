@@ -140,7 +140,7 @@ enum TrendMetric: String, CaseIterable, Identifiable {
 /// Exactly one of the three durations is populated, chosen by the item's type.
 ///
 /// There is deliberately **no `description`** here: `ServiceRefDto` doesn't
-/// carry one, and the catalogue endpoint that does is `@AdminOrDoctor` — a
+/// carry one, and the catalogue endpoint that does is `@AdminOrPractitioner` — a
 /// patient gets 403. See `ProgrammesRepository` for what that costs the
 /// detail screen.
 struct ServiceRef: Decodable, Equatable, Hashable {
@@ -181,7 +181,7 @@ struct PatientProgramme: Decodable, Equatable, Identifiable, Hashable {
     let priceInr: Double?
     let status: String
     let notes: String?
-    let assignedDoctor: UserRef?
+    let assignedPractitioner: UserRef?
 
     static let activeStatus = "active"
 

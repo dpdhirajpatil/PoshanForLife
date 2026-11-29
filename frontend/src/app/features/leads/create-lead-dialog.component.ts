@@ -93,7 +93,7 @@ import { LeadsService } from './leads.service';
             <mat-label>Assign to (optional)</mat-label>
             <mat-select formControlName="assignedPractitionerId">
               <mat-option [value]="null">— Unassigned —</mat-option>
-              @for (doc of doctors(); track doc.id) {
+              @for (doc of practitioners(); track doc.id) {
                 <mat-option [value]="doc.id">{{ doc.name }}</mat-option>
               }
             </mat-select>
@@ -148,7 +148,7 @@ export class CreateLeadDialogComponent {
   protected readonly genders: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
   protected readonly isAdmin = inject(AuthService).isAdmin();
   protected readonly saving = signal(false);
-  protected readonly doctors = signal<UserDetail[]>([]);
+  protected readonly practitioners = signal<UserDetail[]>([]);
 
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -165,7 +165,7 @@ export class CreateLeadDialogComponent {
 
   constructor() {
     if (this.isAdmin) {
-      this.usersService.listDoctors().subscribe((doctors) => this.doctors.set(doctors));
+      this.usersService.listPractitioners().subscribe((practitioners) => this.practitioners.set(practitioners));
     }
   }
 

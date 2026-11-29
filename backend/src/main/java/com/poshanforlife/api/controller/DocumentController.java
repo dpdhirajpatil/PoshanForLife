@@ -7,8 +7,8 @@ import com.poshanforlife.api.dto.DocumentListItemDto;
 import com.poshanforlife.api.dto.FromOrderRequest;
 import com.poshanforlife.api.dto.PdfUrlDto;
 import com.poshanforlife.api.dto.UpdateDocumentStatusRequest;
-import com.poshanforlife.api.security.AdminOrDoctor;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitioner;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.DocumentService;
 import jakarta.validation.Valid;
@@ -32,9 +32,9 @@ import java.util.UUID;
 /**
  * Draft estimates and GST-aware invoices for the mobile app's RN-20 module —
  * extends prompt 08's Transaction/invoice-number machinery. Reads are
- * ADMIN+DOCTOR+PATIENT (PATIENT scoped server-side to their own documents,
- * 404 not 403 outside that scope); mutations are ADMIN+DOCTOR only, with
- * DOCTOR further scoped to their own leads/patients.
+ * ADMIN+PRACTITIONER+PATIENT (PATIENT scoped server-side to their own documents,
+ * 404 not 403 outside that scope); mutations are ADMIN+PRACTITIONER only, with
+ * PRACTITIONER further scoped to their own leads/patients.
  */
 @RestController
 @RequestMapping("/api/v1/documents")
@@ -44,7 +44,7 @@ public class DocumentController {
     private final DocumentService documentService;
 
     @GetMapping
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<List<DocumentListItemDto>> list(
             @RequestParam(required = false) UUID patientId,
             @RequestParam(required = false) UUID leadId,
@@ -60,7 +60,7 @@ public class DocumentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<DocumentDetailDto> create(@Valid @RequestBody CreateDocumentRequest request,
                                                  @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(documentService.create(request, caller));
@@ -68,21 +68,21 @@ public class DocumentController {
 
     @PostMapping("/from-order")
     @ResponseStatus(HttpStatus.CREATED)
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<DocumentDetailDto> fromOrder(@Valid @RequestBody FromOrderRequest request,
                                                     @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(documentService.fromOrder(request, caller));
     }
 
     @GetMapping("/{id}")
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<DocumentDetailDto> get(@PathVariable UUID id,
                                               @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(documentService.get(id, caller));
     }
 
     @PatchMapping("/{id}")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<DocumentDetailDto> updateStatus(@PathVariable UUID id,
                                                        @Valid @RequestBody UpdateDocumentStatusRequest request,
                                                        @AuthenticationPrincipal AuthenticatedUser caller) {
@@ -90,7 +90,7 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}/pdf")
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<PdfUrlDto> pdf(@PathVariable UUID id,
                                       @AuthenticationPrincipal AuthenticatedUser caller) {
         return ApiResponse.ok(documentService.getPdfUrl(id, caller));

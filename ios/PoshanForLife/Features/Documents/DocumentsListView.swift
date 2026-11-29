@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// Admin/practitioner Documents (estimates & invoices) browse+create screen.
-/// Reads are scoped server-side exactly like Leads/Patients — a DOCTOR sees
+/// Reads are scoped server-side exactly like Leads/Patients — a PRACTITIONER sees
 /// only documents tied to their own leads/patients, an ADMIN sees all — so
 /// there's no role param or `isAdmin` flag here at all. Unlike Catalogue,
-/// BOTH roles can create (`POST /documents` is `@AdminOrDoctor`, not
+/// BOTH roles can create (`POST /documents` is `@AdminOrPractitioner`, not
 /// admin-only), so the add button always shows.
 struct DocumentsListView: View {
 

@@ -2,7 +2,7 @@ package com.poshanforlife.api.controller;
 
 import com.poshanforlife.api.dto.ApiResponse;
 import com.poshanforlife.api.dto.PatientBadgeStatusDto;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.PatientBadgeService;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/patients/{patientId}/badges")
 @RequiredArgsConstructor
-@AdminOrDoctorOrPatient
+@AdminOrPractitionerOrPatient
 public class PatientBadgeController {
 
     private final PatientBadgeService patientBadgeService;

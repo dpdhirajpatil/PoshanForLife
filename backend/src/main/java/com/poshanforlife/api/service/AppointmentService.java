@@ -14,7 +14,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.AppointmentRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.util.WireEnums;
@@ -38,9 +38,9 @@ import java.util.stream.Collectors;
 
 /**
  * Booking is always between a PATIENT and a practitioner they're already
- * assigned to (the same doctor_patients link prompt 04 built) — there is no
- * concept of booking with an unassigned doctor. Reads: ADMIN sees everyone,
- * DOCTOR force-scoped to their own appointments, PATIENT force-scoped to
+ * assigned to (the same practitioner_patients link prompt 04 built) — there is no
+ * concept of booking with an unassigned practitioner. Reads: ADMIN sees everyone,
+ * PRACTITIONER force-scoped to their own appointments, PATIENT force-scoped to
  * their own. Working hours are a fixed 09:00-17:00, 30-minute-slot day (no
  * per-practitioner schedule configuration exists yet).
  */
@@ -54,7 +54,7 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
@@ -74,7 +74,7 @@ public class AppointmentService {
         // PATIENT is force-scoped to their own id regardless of what's passed (same
         // rule as elsewhere — never a 403 here, the value is just silently overridden).
         UUID patientScope = caller.role() == Role.PATIENT ? UUID.fromString(caller.id()) : patientId;
-        UUID practitionerScope = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : practitionerId;
+        UUID practitionerScope = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : practitionerId;
 
         Page<Appointment> result = appointmentRepository.search(patientScope, practitionerScope, statusFilter, from, to,
                 PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("scheduledAt")));
@@ -84,8 +84,8 @@ public class AppointmentService {
     /** The caller's own assigned practitioners — the only ones they may book with. */
     @Transactional(readOnly = true)
     public List<UserRefDto> myPractitioners(AuthenticatedUser caller) {
-        return doctorPatientRepository.findByPatientId(UUID.fromString(caller.id())).stream()
-                .map(dp -> new UserRefDto(dp.getDoctor().getId().toString(), dp.getDoctor().getName()))
+        return practitionerPatientRepository.findByPatientId(UUID.fromString(caller.id())).stream()
+                .map(dp -> new UserRefDto(dp.getPractitioner().getId().toString(), dp.getPractitioner().getName()))
                 .toList();
     }
 
@@ -151,7 +151,7 @@ public class AppointmentService {
      * notes present = practitioner's post-appointment notes. A PATIENT caller
      * is restricted to rescheduling (scheduledAt) and/or cancelling
      * (status=CANCELLED only) — they can never set notes or any other status
-     * (completed/no_show), that's DOCTOR/ADMIN-only.
+     * (completed/no_show), that's PRACTITIONER/ADMIN-only.
      */
     @Transactional
     public AppointmentDto update(UUID id, UpdateAppointmentRequest request, AuthenticatedUser caller) {
@@ -199,7 +199,7 @@ public class AppointmentService {
         UUID callerId = UUID.fromString(caller.id());
         boolean owns = switch (caller.role()) {
             case ADMIN -> true;
-            case DOCTOR -> appointment.getPractitioner().getId().equals(callerId);
+            case PRACTITIONER -> appointment.getPractitioner().getId().equals(callerId);
             case PATIENT -> appointment.getPatient().getId().equals(callerId);
             default -> false;
         };
@@ -217,18 +217,18 @@ public class AppointmentService {
 
     private User findPractitioner(UUID id) {
         return userRepository.findById(id)
-                .filter(u -> u.getRole() == Role.DOCTOR)
+                .filter(u -> u.getRole() == Role.PRACTITIONER)
                 .orElseThrow(() -> new ResourceNotFoundException("Practitioner", id));
     }
 
     private void requireAssigned(UUID practitionerId, UUID patientId) {
         if (patientId != null
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(practitionerId, patientId)) {
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitionerId, patientId)) {
             throw new AccessDeniedException("This practitioner is not assigned to the patient");
         }
     }
 
-    /** For availableSlots' access check: PATIENT must be assigned, DOCTOR/ADMIN aren't scoped to a patient. */
+    /** For availableSlots' access check: PATIENT must be assigned, PRACTITIONER/ADMIN aren't scoped to a patient. */
     private UUID resolvePatientIdForAccessCheck(AuthenticatedUser caller) {
         return caller.role() == Role.PATIENT ? UUID.fromString(caller.id()) : null;
     }

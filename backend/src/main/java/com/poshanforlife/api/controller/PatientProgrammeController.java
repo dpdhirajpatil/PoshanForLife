@@ -4,8 +4,8 @@ import com.poshanforlife.api.dto.ApiResponse;
 import com.poshanforlife.api.dto.CreatePatientProgrammeRequest;
 import com.poshanforlife.api.dto.PatientProgrammeDto;
 import com.poshanforlife.api.dto.UpdatePatientProgrammeRequest;
-import com.poshanforlife.api.security.AdminOrDoctor;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatient;
+import com.poshanforlife.api.security.AdminOrPractitioner;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatient;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.PatientProgrammeService;
 import jakarta.validation.Valid;
@@ -27,10 +27,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Service assignments for a patient. list and get are ADMIN+DOCTOR+PATIENT
- * (DOCTOR scoped to their assigned patients, PATIENT force-scoped to their
+ * Service assignments for a patient. list and get are ADMIN+PRACTITIONER+PATIENT
+ * (PRACTITIONER scoped to their assigned patients, PATIENT force-scoped to their
  * own record — see PatientProgrammeService); create, update and delete
- * remain ADMIN+DOCTOR only — a patient never assigns/edits/removes their
+ * remain ADMIN+PRACTITIONER only — a patient never assigns/edits/removes their
  * own assignments.
  */
 @RestController
@@ -41,7 +41,7 @@ public class PatientProgrammeController {
     private final PatientProgrammeService patientProgrammeService;
 
     @GetMapping
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<List<PatientProgrammeDto>> list(
             @PathVariable UUID patientId,
             @AuthenticationPrincipal AuthenticatedUser caller) {
@@ -49,7 +49,7 @@ public class PatientProgrammeController {
     }
 
     @PostMapping
-    @AdminOrDoctor
+    @AdminOrPractitioner
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<PatientProgrammeDto> create(
             @PathVariable UUID patientId,
@@ -59,7 +59,7 @@ public class PatientProgrammeController {
     }
 
     @GetMapping("/{ppId}")
-    @AdminOrDoctorOrPatient
+    @AdminOrPractitionerOrPatient
     public ApiResponse<PatientProgrammeDto> get(
             @PathVariable UUID patientId,
             @PathVariable UUID ppId,
@@ -68,7 +68,7 @@ public class PatientProgrammeController {
     }
 
     @PatchMapping("/{ppId}")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<PatientProgrammeDto> update(
             @PathVariable UUID patientId,
             @PathVariable UUID ppId,
@@ -78,7 +78,7 @@ public class PatientProgrammeController {
     }
 
     @DeleteMapping("/{ppId}")
-    @AdminOrDoctor
+    @AdminOrPractitioner
     public ApiResponse<Map<String, Boolean>> delete(
             @PathVariable UUID patientId,
             @PathVariable UUID ppId,

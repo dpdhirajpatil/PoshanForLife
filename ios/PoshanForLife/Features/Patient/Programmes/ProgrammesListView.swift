@@ -88,8 +88,8 @@ private struct AssignmentRow: View {
                         .foregroundStyle(theme.onSurface)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    if let doctor = assignment.assignedDoctor {
-                        Text("with \(doctor.name)")
+                    if let practitioner = assignment.assignedPractitioner {
+                        Text("with \(practitioner.name)")
                             .font(.bodyFont(size: 13))
                             .foregroundStyle(theme.onSurface.opacity(0.7))
                     }

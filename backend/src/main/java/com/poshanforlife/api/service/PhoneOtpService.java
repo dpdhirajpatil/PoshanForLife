@@ -31,7 +31,7 @@ import java.util.UUID;
  * Phone-number login and signup by one-time password, for self-service
  * (PATIENT/LEAD) accounts only. Staff accounts are created by an admin and
  * keep email+password — there is deliberately no phone signup path to an
- * ADMIN or DOCTOR role here.
+ * ADMIN or PRACTITIONER role here.
  *
  * <p>Three defences against abuse, each covering a different attack:
  * <ul>

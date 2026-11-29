@@ -8,7 +8,7 @@ import com.poshanforlife.android.core.network.LeadPickerItemDto
 import com.poshanforlife.android.core.network.PdfUrlDto
 import com.poshanforlife.android.core.network.Result
 
-/** Estimates & invoices for practitioners/admins — server-scoped to the caller's own leads/patients for a DOCTOR. */
+/** Estimates & invoices for practitioners/admins — server-scoped to the caller's own leads/patients for a PRACTITIONER. */
 interface DocumentRepository {
     suspend fun list(
         patientId: String? = null,

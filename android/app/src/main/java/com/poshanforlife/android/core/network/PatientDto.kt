@@ -24,9 +24,9 @@ data class PatientDetailDto(
     val heightCm: Double? = null,
     val emergencyContact: String? = null,
     val medicalHistory: String? = null,
-    /** UI label is "Notes"/"Practitioner notes" — wire/DB name stays doctorNotes. */
-    val doctorNotes: String? = null,
-    val assignedDoctors: List<UserRefDto> = emptyList(),
+    /** Practitioner-only clinical notes; UI label is "Notes"/"Practitioner notes". */
+    val practitionerNotes: String? = null,
+    val assignedPractitioners: List<UserRefDto> = emptyList(),
     val healthRecords: List<HealthRecordDto> = emptyList(),
 )
 
@@ -39,13 +39,13 @@ data class PatientSummaryDto(
     val phone: String? = null,
     val dateOfBirth: String? = null,
     val isActive: Boolean = true,
-    val assignedDoctors: List<UserRefDto> = emptyList(),
+    val assignedPractitioners: List<UserRefDto> = emptyList(),
     /** Null when the patient has no reports yet. */
     val lastReportDate: String? = null,
 )
 
 @Serializable
-data class UpdateDoctorNotesRequest(val doctorNotes: String)
+data class UpdatePractitionerNotesRequest(val practitionerNotes: String)
 
 /**
  * One day's health snapshot. Originally modelled only for the patient dashboard's
@@ -84,7 +84,7 @@ data class PatientProgrammeDto(
     val priceInr: Double? = null,
     val status: String,
     val notes: String? = null,
-    val assignedDoctor: UserRefDto? = null,
+    val assignedPractitioner: UserRefDto? = null,
     /** The order auto-created alongside this assignment — null only if the DTO variant that omits it was used. */
     val order: AssignmentOrderDto? = null,
 )

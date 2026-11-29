@@ -32,5 +32,5 @@ class TransactionRepositoryImpl @Inject constructor(
         safeApiCall(json) { transactionApi.get(id) }
 
     override suspend fun listPractitioners(search: String?): Result<List<UserDetailDto>> =
-        safeApiCall(json) { userApi.list(role = "DOCTOR", search = search) }
+        safeApiCall(json) { userApi.list(role = "PRACTITIONER", search = search) }
 }

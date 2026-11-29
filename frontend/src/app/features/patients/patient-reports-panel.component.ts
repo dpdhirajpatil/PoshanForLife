@@ -15,7 +15,7 @@ import { UploadReportDialogComponent, UploadReportDialogData } from '../reports/
 
 /**
  * The patient detail page's Reports tab: this patient's reports (newest
- * first) and a direct InBody upload (ADMIN/DOCTOR) that skips the patient
+ * first) and a direct InBody upload (ADMIN/PRACTITIONER) that skips the patient
  * picker. Rows open the same detail dialog as the Reports page.
  */
 @Component({
@@ -138,7 +138,7 @@ export class PatientReportsPanelComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly auth = inject(AuthService);
 
-  protected readonly canManage = this.auth.hasAnyRole('ADMIN', 'DOCTOR');
+  protected readonly canManage = this.auth.hasAnyRole('ADMIN', 'PRACTITIONER');
   protected readonly columns = ['title', 'type', 'status', 'date', 'uploadedBy'];
   protected readonly reports = signal<ReportListItem[]>([]);
   protected readonly loading = signal(false);

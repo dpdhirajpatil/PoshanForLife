@@ -19,7 +19,7 @@ public enum ErrorCode {
     EMAIL_CONFLICT(HttpStatus.CONFLICT),
     /** A verified account already owns the phone number being claimed. */
     PHONE_CONFLICT(HttpStatus.CONFLICT),
-    /** Doctor–patient pair already assigned (assignments feature). */
+    /** Practitioner–patient pair already assigned (assignments feature). */
     ASSIGNMENT_CONFLICT(HttpStatus.CONFLICT),
     RATE_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS),
     OCR_FAILED(HttpStatus.UNPROCESSABLE_ENTITY),

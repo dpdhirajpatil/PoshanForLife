@@ -74,7 +74,7 @@ fun ReportDetailScreen(
     val scope = rememberCoroutineScope()
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    val canEdit = currentUserRole == Role.DOCTOR || currentUserRole == Role.ADMIN
+    val canEdit = currentUserRole == Role.PRACTITIONER || currentUserRole == Role.ADMIN
     val canDelete = currentUserRole == Role.ADMIN
 
     LaunchedEffect(deleteState) {

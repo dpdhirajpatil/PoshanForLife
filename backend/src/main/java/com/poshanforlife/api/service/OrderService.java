@@ -21,7 +21,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
 import com.poshanforlife.api.repository.SessionRepository;
@@ -45,7 +45,7 @@ import java.util.UUID;
 
 /**
  * Orders — the commercial records created by the service-assignment flow.
- * ADMIN sees all; DOCTOR only their assigned patients' orders. There is
+ * ADMIN sees all; PRACTITIONER only their assigned patients' orders. There is
  * deliberately no create() here: orders exist only as a side effect of
  * assigning a service (matching the original API).
  */
@@ -55,7 +55,7 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final TransactionRepository transactionRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final ProgrammeRepository programmeRepository;
     private final SessionRepository sessionRepository;
     private final ChallengeRepository challengeRepository;
@@ -80,9 +80,9 @@ public class OrderService {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "dateTo cannot be before dateFrom");
         }
 
-        UUID doctorId = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : null;
+        UUID practitionerId = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : null;
         Page<Order> orders = orderRepository.search(statusFilter, paymentFilter,
-                doctorId, term, from, to,
+                practitionerId, term, from, to,
                 PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending()));
         return orders.map(this::toListItem);
     }
@@ -126,7 +126,7 @@ public class OrderService {
     private Order findAccessible(UUID id, AuthenticatedUser caller) {
         Order order = orderRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Order", id));
-        if (caller.role() == Role.DOCTOR && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                 UUID.fromString(caller.id()), order.getPatient().getId())) {
             throw new AccessDeniedException("This patient's orders are not assigned to you");
         }
@@ -162,7 +162,7 @@ public class OrderService {
                     pp.getEndDate(),
                     pp.getStatus(),
                     userRef(pp.getAssignedBy()),
-                    userRef(pp.getAssignedDoctor()));
+                    userRef(pp.getAssignedPractitioner()));
         }
         List<TransactionSummaryDto> transactions = transactionRepository
                 .findByOrderIdOrderByCreatedAtDesc(order.getId()).stream()

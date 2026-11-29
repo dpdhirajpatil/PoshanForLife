@@ -8,7 +8,7 @@ import SwiftUI
 /// from `DocumentsListView` (admin/practitioner), `false` when a patient
 /// reaches this from the dashboard's outstanding-balance card
 /// (`DashboardRoute.invoice`), since `PATCH /documents/{id}` is
-/// `@AdminOrDoctor`-only server-side and would just 403 for a patient.
+/// `@AdminOrPractitioner`-only server-side and would just 403 for a patient.
 struct DocumentDetailView: View {
 
     let documentId: String

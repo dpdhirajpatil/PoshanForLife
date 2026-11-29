@@ -110,10 +110,10 @@ import { PatientsService } from './patients.service';
           <td mat-cell *matCellDef="let p">{{ p.phone || '—' }}</td>
         </ng-container>
 
-        <ng-container matColumnDef="doctor">
-          <th mat-header-cell *matHeaderCellDef>Assigned doctor</th>
+        <ng-container matColumnDef="practitioner">
+          <th mat-header-cell *matHeaderCellDef>Assigned practitioner</th>
           <td mat-cell *matCellDef="let p">
-            {{ doctorNames(p) || '—' }}
+            {{ practitionerNames(p) || '—' }}
           </td>
         </ng-container>
 
@@ -279,10 +279,10 @@ export class PatientsPageComponent {
 
   protected readonly search = new FormControl('', { nonNullable: true });
 
-  /** Doctors see only their own patients, so the doctor column is admin-only. */
+  /** Practitioners see only their own patients, so the practitioner column is admin-only. */
   protected readonly columns = signal(
     this.isAdmin
-      ? ['name', 'email', 'phone', 'doctor', 'age', 'status', 'actions']
+      ? ['name', 'email', 'phone', 'practitioner', 'age', 'status', 'actions']
       : ['name', 'email', 'phone', 'age', 'status', 'actions'],
   );
 
@@ -299,8 +299,8 @@ export class PatientsPageComponent {
 
   protected age = (p: PatientSummary) => ageFrom(p.dateOfBirth);
 
-  protected doctorNames(p: PatientSummary): string {
-    return p.assignedDoctors.map((d) => d.name).join(', ');
+  protected practitionerNames(p: PatientSummary): string {
+    return p.assignedPractitioners.map((d) => d.name).join(', ');
   }
 
   protected load(): void {

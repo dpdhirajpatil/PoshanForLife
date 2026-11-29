@@ -5,7 +5,7 @@ import com.poshanforlife.api.dto.HealthRecordDto;
 import com.poshanforlife.api.dto.UpsertHealthRecordRequest;
 import com.poshanforlife.api.dto.UpsertHealthRecordResponseDto;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctorOrPatientOrLead;
+import com.poshanforlife.api.security.AdminOrPractitionerOrPatientOrLead;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.HealthRecordService;
 import jakarta.validation.Valid;
@@ -32,8 +32,8 @@ import java.util.stream.Collectors;
 /**
  * History + upsert for one patient's {@code HealthRecord}s (weight/body
  * fat/BMI/etc. over time) — feeds the mobile app's trend charts (AN-05) and
- * the web portal's patient detail "Health trends" section. ADMIN+DOCTOR+
- * PATIENT+LEAD; scoping (DOCTOR to assigned patients, PATIENT/LEAD to their
+ * the web portal's patient detail "Health trends" section. ADMIN+PRACTITIONER+
+ * PATIENT+LEAD; scoping (PRACTITIONER to assigned patients, PATIENT/LEAD to their
  * own record only) is enforced in HealthRecordService. Delete is ADMIN-only.
  */
 @RestController
@@ -44,7 +44,7 @@ public class HealthRecordController {
     private final HealthRecordService healthRecordService;
 
     @GetMapping("/{patientId}")
-    @AdminOrDoctorOrPatientOrLead
+    @AdminOrPractitionerOrPatientOrLead
     public ApiResponse<List<HealthRecordDto>> list(
             @PathVariable UUID patientId,
             @RequestParam(required = false) Integer limit,
@@ -57,10 +57,10 @@ public class HealthRecordController {
     /**
      * Upserts today's (or an explicit day's) record for the caller's own
      * patientId (PATIENT/LEAD) or an arbitrary one they have access to
-     * (ADMIN/DOCTOR) — see HealthRecordService#resolveTargetPatientId.
+     * (ADMIN/PRACTITIONER) — see HealthRecordService#resolveTargetPatientId.
      */
     @PostMapping
-    @AdminOrDoctorOrPatientOrLead
+    @AdminOrPractitionerOrPatientOrLead
     public ApiResponse<UpsertHealthRecordResponseDto> upsert(
             @Valid @RequestBody UpsertHealthRecordRequest request,
             @AuthenticationPrincipal AuthenticatedUser caller) {

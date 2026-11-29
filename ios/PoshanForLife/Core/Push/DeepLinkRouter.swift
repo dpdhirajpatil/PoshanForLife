@@ -10,7 +10,7 @@ import Foundation
 /// sends — `patient`, `lead`, `report`, `badge` (grep-verified against every
 /// `NotificationService.create` call site) — targets a detail screen that
 /// does not exist on iOS yet. Practitioner's Patients/Leads tabs and a
-/// per-doctor report view are all still placeholders; there is no Badges
+/// per-practitioner report view are all still placeholders; there is no Badges
 /// screen at all. So this router is real, tested, and ready — but nothing
 /// consumes `pending` into an actual navigation today. That is a gap in the
 /// destination screens, not in this plumbing; wiring a real case in here is a

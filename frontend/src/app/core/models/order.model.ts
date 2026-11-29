@@ -43,7 +43,7 @@ export interface OrderDetail {
     endDate?: string;
     status: AssignmentStatus;
     assignedBy?: { id: string; name: string };
-    assignedDoctor?: { id: string; name: string };
+    assignedPractitioner?: { id: string; name: string };
   };
   transactions: AssignmentTransaction[];
   createdBy?: { id: string; name: string };

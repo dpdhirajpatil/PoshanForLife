@@ -71,6 +71,9 @@ root `README.md`.
 - Error: `{ "success": false, "error": "…", "code": "…", "details"?: … }`.
 - The envelope and the error-code list match the original Next.js contract;
   every client (portal, Android, iOS) depends on them.
+- Roles: `ADMIN`, `PRACTITIONER`, `PATIENT`, `LEAD`. "Doctor" was renamed to
+  "Practitioner" everywhere in V21; only migrations V1–V20 and the legacy-JWT
+  shim in `JwtService` still say DOCTOR. Never reintroduce "doctor".
 
 ### Backend
 - JPQL search params are never null Strings: inside `lower()`/`concat()` a null

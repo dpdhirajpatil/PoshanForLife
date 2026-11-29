@@ -74,7 +74,7 @@ fun ProgrammeDetailScreen(
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        programme.assignedDoctor?.let {
+                        programme.assignedPractitioner?.let {
                             Text(
                                 text = "with ${it.name}",
                                 style = MaterialTheme.typography.bodyLarge,

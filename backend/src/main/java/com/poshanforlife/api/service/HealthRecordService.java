@@ -11,7 +11,7 @@ import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.PatientProfileRepository;
 import com.poshanforlife.api.repository.UserRepository;
@@ -36,8 +36,8 @@ import java.util.UUID;
  * {@link HealthRecord} history + upsert for one patient — powers the mobile
  * app's InBody/manual/wearable trend charts (AN-05) and this same upsert
  * path is now also called directly by PATIENT/LEAD callers (manual tracking
- * screen, Health Connect sync) as well as ADMIN/DOCTOR. Read scoping: ADMIN
- * sees anyone, DOCTOR is scoped to their assigned patients (403 otherwise),
+ * screen, Health Connect sync) as well as ADMIN/PRACTITIONER. Read scoping: ADMIN
+ * sees anyone, PRACTITIONER is scoped to their assigned patients (403 otherwise),
  * PATIENT/LEAD are force-scoped to their own id (404 otherwise — see
  * {@link #requirePatientAccess}). The InBody upload pipeline
  * (ReportService#upsertHealthRecord) keeps its own, separate upsert — it
@@ -52,7 +52,7 @@ public class HealthRecordService {
 
     private final HealthRecordRepository healthRecordRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final PatientProfileRepository patientProfileRepository;
 
     @Transactional(readOnly = true)
@@ -138,7 +138,7 @@ public class HealthRecordService {
     }
 
     private HealthRecordSource resolveSource(UpsertHealthRecordRequest request, AuthenticatedUser caller) {
-        if (caller.role() == Role.ADMIN || caller.role() == Role.DOCTOR) {
+        if (caller.role() == Role.ADMIN || caller.role() == Role.PRACTITIONER) {
             return HealthRecordSource.MANUAL;
         }
         if (request.source() != HealthRecordSource.PATIENT_MANUAL && request.source() != HealthRecordSource.WEARABLE_SYNC) {
@@ -162,7 +162,7 @@ public class HealthRecordService {
     /**
      * A PATIENT/LEAD gets a plain 404 (not 403) on anyone else's id — this must
      * not confirm to the caller that a patient with that id exists, the same
-     * reasoning as {@link ReportService#get}. DOCTOR keeps the existing 403
+     * reasoning as {@link ReportService#get}. PRACTITIONER keeps the existing 403
      * AccessDeniedException behavior for an unassigned patient; that check is
      * skipped for a self-write/self-read since there's no "assignment" to check.
      */
@@ -171,8 +171,8 @@ public class HealthRecordService {
                 && !patientId.toString().equals(caller.id())) {
             throw new ResourceNotFoundException("Patient", patientId);
         }
-        if (caller.role() == Role.DOCTOR
-                && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER
+                && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                         UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }

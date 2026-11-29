@@ -18,8 +18,8 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
 
     /**
      * search must be non-null — pass "" for no filter (null String params in
-     * lower()/concat() bind as bytea on Postgres). status/type/doctorId/
-     * patientId null = unfiltered. doctorId scopes a DOCTOR caller to their
+     * lower()/concat() bind as bytea on Postgres). status/type/practitionerId/
+     * patientId null = unfiltered. practitionerId scopes a PRACTITIONER caller to their
      * assigned patients; patientId scopes a PATIENT caller to their own
      * reports only — callers pass at most one of the two (see
      * ReportService#list). Keep the WHERE clause in sync with
@@ -30,8 +30,8 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
             select r from Report r
             where (:status is null or r.status = :status)
               and (:type is null or r.type = :type)
-              and (:doctorId is null or exists (select 1 from DoctorPatient dp
-                   where dp.doctor.id = :doctorId and dp.patient.id = r.patient.id))
+              and (:practitionerId is null or exists (select 1 from PractitionerPatient dp
+                   where dp.practitioner.id = :practitionerId and dp.patient.id = r.patient.id))
               and (:patientId is null or r.patient.id = :patientId)
               and (:search = ''
                    or lower(r.title) like lower(concat('%', :search, '%'))
@@ -41,7 +41,7 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
             """)
     Page<Report> search(@Param("status") ReportStatus status,
                         @Param("type") ReportType type,
-                        @Param("doctorId") UUID doctorId,
+                        @Param("practitionerId") UUID practitionerId,
                         @Param("patientId") UUID patientId,
                         @Param("search") String search,
                         @Param("from") Instant from,
@@ -65,8 +65,8 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
             from Report r
             where (:status is null or r.status = :status)
               and (:type is null or r.type = :type)
-              and (:doctorId is null or exists (select 1 from DoctorPatient dp
-                   where dp.doctor.id = :doctorId and dp.patient.id = r.patient.id))
+              and (:practitionerId is null or exists (select 1 from PractitionerPatient dp
+                   where dp.practitioner.id = :practitionerId and dp.patient.id = r.patient.id))
               and (:patientId is null or r.patient.id = :patientId)
               and (:search = ''
                    or lower(r.title) like lower(concat('%', :search, '%'))
@@ -76,7 +76,7 @@ public interface ReportRepository extends JpaRepository<Report, UUID> {
             """)
     ReportStats countStats(@Param("status") ReportStatus status,
                           @Param("type") ReportType type,
-                          @Param("doctorId") UUID doctorId,
+                          @Param("practitionerId") UUID practitionerId,
                           @Param("patientId") UUID patientId,
                           @Param("search") String search,
                           @Param("from") Instant from,

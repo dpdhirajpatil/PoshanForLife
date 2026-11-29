@@ -9,7 +9,7 @@ protocol LeadsRepository: AnyObject {
     func convert(id: String, request: ConvertLeadRequest) async -> Result<ConvertLeadResponse, APIError>
 }
 
-/// `GET /leads` is scoped server-side exactly like `/patients` — DOCTOR gets
+/// `GET /leads` is scoped server-side exactly like `/patients` — PRACTITIONER gets
 /// their own assigned leads, ADMIN gets every lead — so there's no
 /// role/practitionerId param to pass from the client (verified against
 /// `LeadService`).

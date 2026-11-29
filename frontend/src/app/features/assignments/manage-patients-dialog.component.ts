@@ -18,11 +18,11 @@ import { UsersService } from '../users/users.service';
 import { Assignment, AssignmentsService } from './assignments.service';
 
 export interface ManagePatientsDialogData {
-  doctor: UserDetail;
+  practitioner: UserDetail;
 }
 
 /**
- * Individual add/remove of a doctor's patients via the assignments API —
+ * Individual add/remove of a practitioner's patients via the assignments API —
  * complements the bulk "replace patient list" dialog, which is better for
  * setting the whole list at once.
  */
@@ -43,7 +43,7 @@ export interface ManagePatientsDialogData {
   ],
   template: `
     <app-side-panel-handle />
-    <h2 mat-dialog-title>Patients of {{ data.doctor.name }}</h2>
+    <h2 mat-dialog-title>Patients of {{ data.practitioner.name }}</h2>
 
     <mat-dialog-content>
       @if (loading()) {
@@ -150,9 +150,9 @@ export class ManagePatientsDialogComponent {
 
   protected add(patient: UserDetail): void {
     this.patientSearch.setValue('');
-    this.assignmentsService.create(this.data.doctor.id, patient.id).subscribe({
+    this.assignmentsService.create(this.data.practitioner.id, patient.id).subscribe({
       next: () => {
-        this.toast.success(`${patient.name} assigned — ${this.data.doctor.name} has been notified`);
+        this.toast.success(`${patient.name} assigned — ${this.data.practitioner.name} has been notified`);
         this.reload();
       },
       error: (err: ApiError) => this.toast.error(err.error),
@@ -162,7 +162,7 @@ export class ManagePatientsDialogComponent {
   protected remove(assignment: Assignment): void {
     const data: ConfirmDialogData = {
       title: 'Remove patient',
-      message: `Remove ${assignment.patient.name} from ${this.data.doctor.name}? The patient and their history are kept.`,
+      message: `Remove ${assignment.patient.name} from ${this.data.practitioner.name}? The patient and their history are kept.`,
       confirmLabel: 'Remove',
       destructive: true,
     };
@@ -182,7 +182,7 @@ export class ManagePatientsDialogComponent {
   }
 
   private reload(): void {
-    this.assignmentsService.list({ doctorId: this.data.doctor.id }).subscribe((assignments) => {
+    this.assignmentsService.list({ practitionerId: this.data.practitioner.id }).subscribe((assignments) => {
       this.assignments.set(assignments);
       this.loading.set(false);
     });

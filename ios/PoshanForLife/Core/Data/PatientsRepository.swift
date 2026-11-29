@@ -3,11 +3,11 @@ import Foundation
 protocol PatientsRepository: AnyObject {
     func list(search: String?) async -> Result<[PatientSummary], APIError>
     func detail(id: String) async -> Result<PatientDetail, APIError>
-    func updateNotes(id: String, doctorNotes: String) async -> Result<PatientDetail, APIError>
+    func updateNotes(id: String, practitionerNotes: String) async -> Result<PatientDetail, APIError>
 }
 
-/// `GET /patients` is DOCTOR-scoped server-side — `PatientService.list` hard-
-/// limits a DOCTOR caller to their own assigned patients no matter what's
+/// `GET /patients` is PRACTITIONER-scoped server-side — `PatientService.list` hard-
+/// limits a PRACTITIONER caller to their own assigned patients no matter what's
 /// asked for, so there's no client-side filtering needed to get that right
 /// (verified live). `GET /patients/{id}` for a patient NOT assigned to the
 /// caller is a **403** (`AccessDeniedException`), unlike Reports/Programmes'
@@ -38,14 +38,14 @@ final class PatientsRepositoryImpl: PatientsRepository {
         await client.send(Endpoint(path: "patients/\(id)", method: .get))
     }
 
-    /// Sends only `doctorNotes` — every other `UpdatePatientRequest` field is
+    /// Sends only `practitionerNotes` — every other `UpdatePatientRequest` field is
     /// absent, and the backend leaves an absent field untouched (verified
     /// live), so this can never clobber the rest of the profile.
-    func updateNotes(id: String, doctorNotes: String) async -> Result<PatientDetail, APIError> {
+    func updateNotes(id: String, practitionerNotes: String) async -> Result<PatientDetail, APIError> {
         guard let endpoint = try? Endpoint.json(
             path: "patients/\(id)",
             method: .patch,
-            body: UpdateDoctorNotesRequest(doctorNotes: doctorNotes)
+            body: UpdatePractitionerNotesRequest(practitionerNotes: practitionerNotes)
         ) else {
             return .failure(.decoding)
         }
@@ -53,6 +53,6 @@ final class PatientsRepositoryImpl: PatientsRepository {
     }
 }
 
-private struct UpdateDoctorNotesRequest: Encodable {
-    let doctorNotes: String
+private struct UpdatePractitionerNotesRequest: Encodable {
+    let practitionerNotes: String
 }

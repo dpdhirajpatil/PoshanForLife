@@ -9,7 +9,7 @@ export interface HealthRecordsQuery {
   fields?: string[];
 }
 
-/** Fields ADMIN/DOCTOR may set on a manual quick-entry; source is always forced to 'manual' server-side. */
+/** Fields ADMIN/PRACTITIONER may set on a manual quick-entry; source is always forced to 'manual' server-side. */
 export interface LogMeasurementPayload {
   patientId: string;
   recordDate?: string;

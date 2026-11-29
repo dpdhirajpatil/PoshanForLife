@@ -16,5 +16,5 @@ public record OrderProgrammeDto(
         LocalDate endDate,
         PatientProgrammeStatus status,
         UserRefDto assignedBy,
-        UserRefDto assignedDoctor) {
+        UserRefDto assignedPractitioner) {
 }

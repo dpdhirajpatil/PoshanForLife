@@ -12,7 +12,7 @@ public record PatientSummaryDto(
         String phone,
         LocalDate dateOfBirth,
         boolean isActive,
-        List<DoctorRefDto> assignedDoctors,
+        List<PractitionerRefDto> assignedPractitioners,
         /** Null when the patient has no reports yet. */
         Instant lastReportDate,
         Instant createdAt) {

@@ -34,7 +34,7 @@ Related docs:
 
 ## C1 — System context
 
-![C1 system context: admins, doctors, patients and leads use Poshan for Life; it depends on Health Connect/HealthKit, Firebase Cloud Messaging, MSG91 and the Anthropic API](images/c1-system-context.svg)
+![C1 system context: admins, practitioners, patients and leads use Poshan for Life; it depends on Health Connect/HealthKit, Firebase Cloud Messaging, MSG91 and the Anthropic API](images/c1-system-context.svg)
 
 Four roles share one system and one login model; the role in each user's JWT
 decides which screens and data they get. Hosting providers (AWS, Supabase)
@@ -76,8 +76,8 @@ aren't systems at this level; they appear in C2 and in the deployment view.
 3. JPA, for anything that reads or writes data.
 
 Only services call the outside world. Role checks sit on controller methods as
-composed annotations (`@AdminOnly`, `@AdminOrDoctor`, `@PatientOnly`,
-`@LeadOnly`, …, each a `@PreAuthorize` rule). Data scoping, such as a doctor
+composed annotations (`@AdminOnly`, `@AdminOrPractitioner`, `@PatientOnly`,
+`@LeadOnly`, …, each a `@PreAuthorize` rule). Data scoping, such as a practitioner
 seeing only assigned patients, happens in services.
 
 ---
@@ -156,7 +156,7 @@ classDiagram
     class Role {
         <<enumeration>>
         ADMIN
-        DOCTOR
+        PRACTITIONER
         PATIENT
         LEAD
     }

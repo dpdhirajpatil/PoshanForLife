@@ -14,7 +14,7 @@ protocol AppointmentsRepository: AnyObject {
 /// `/appointments` for both roles.
 ///
 /// Scoping is entirely server-side and role-shaped: a PATIENT caller's
-/// `patientId` is force-overridden to their own id, a DOCTOR's `practitionerId`
+/// `patientId` is force-overridden to their own id, a PRACTITIONER's `practitionerId`
 /// to theirs, so the same unfiltered GET returns "my appointments" for either.
 /// Nothing here needs to pass an id to get that.
 ///
@@ -87,12 +87,12 @@ final class AppointmentsRepositoryImpl: AppointmentsRepository {
         await patch(id: id, body: ["status": AppointmentStatus.cancelled.rawValue])
     }
 
-    /// DOCTOR/ADMIN only — a PATIENT caller gets `INSUFFICIENT_ROLE`.
+    /// PRACTITIONER/ADMIN only — a PATIENT caller gets `INSUFFICIENT_ROLE`.
     func complete(id: String) async -> Result<Appointment, APIError> {
         await patch(id: id, body: ["status": AppointmentStatus.completed.rawValue])
     }
 
-    /// DOCTOR/ADMIN only. Sending a blank string clears the notes server-side.
+    /// PRACTITIONER/ADMIN only. Sending a blank string clears the notes server-side.
     func setNotes(id: String, notes: String) async -> Result<Appointment, APIError> {
         await patch(id: id, body: ["notes": notes])
     }

@@ -56,7 +56,7 @@ struct OrderProgrammeRef: Decodable, Equatable, Hashable {
     let endDate: String?
     let status: AssignmentStatus?
     let assignedBy: UserRef?
-    let assignedDoctor: UserRef?
+    let assignedPractitioner: UserRef?
 
     var displayName: String { catalogueItem?.name ?? "Service" }
 }

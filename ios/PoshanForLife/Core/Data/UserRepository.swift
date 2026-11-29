@@ -2,9 +2,9 @@ import Foundation
 
 protocol UserRepository: AnyObject {
     func updateFcmToken(userId: String, token: String) async -> Result<Void, APIError>
-    /// `GET /users?role=DOCTOR` — `@AdminOnly` server-side, so only
+    /// `GET /users?role=PRACTITIONER` — `@AdminOnly` server-side, so only
     /// `TransactionsView`'s admin practitioner filter calls this.
-    func listDoctors() async -> Result<[UserDetail], APIError>
+    func listPractitioners() async -> Result<[UserDetail], APIError>
 }
 
 /// Just the one call this app needs from `/users/{id}` beyond auth/profile,
@@ -36,12 +36,12 @@ final class UserRepositoryImpl: UserRepository {
         return result.map { _ in () }
     }
 
-    func listDoctors() async -> Result<[UserDetail], APIError> {
+    func listPractitioners() async -> Result<[UserDetail], APIError> {
         await client.send(Endpoint(
             path: "users",
             method: .get,
             queryItems: [
-                URLQueryItem(name: "role", value: UserRole.doctor.rawValue),
+                URLQueryItem(name: "role", value: UserRole.practitioner.rawValue),
                 URLQueryItem(name: "limit", value: "100"),
             ]
         ))

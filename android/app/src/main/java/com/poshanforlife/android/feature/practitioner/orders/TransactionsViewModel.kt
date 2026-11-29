@@ -48,7 +48,7 @@ class TransactionsViewModel @Inject constructor(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    /** The practitioner filter is ADMIN-only server-side — DOCTOR callers are already hard-scoped. */
+    /** The practitioner filter is ADMIN-only server-side — PRACTITIONER callers are already hard-scoped. */
     private val _isAdmin = MutableStateFlow(false)
     val isAdmin: StateFlow<Boolean> = _isAdmin.asStateFlow()
 

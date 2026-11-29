@@ -1,7 +1,7 @@
 # Web portal test plan
 
 Angular 18 (standalone components), Angular Material, Chart.js.
-Admin and doctor portal. 58 components, 20 services, 3 guards, 1 interceptor.
+Admin and practitioner portal. 58 components, 20 services, 3 guards, 1 interceptor.
 
 ## 1. Today
 
@@ -49,8 +49,8 @@ Optional later: move to Jest or Vitest for speed. Not needed to start.
 
 ### Guards
 - [ ] `auth.guard`: signed out → `/login` (with return URL); signed in → allowed.
-- [ ] `admin-only.guard`: ADMIN allowed; DOCTOR → `/forbidden`.
-- [ ] `admin-or-doctor.guard`: ADMIN and DOCTOR allowed; PATIENT and LEAD →
+- [ ] `admin-only.guard`: ADMIN allowed; PRACTITIONER → `/forbidden`.
+- [ ] `admin-or-practitioner.guard`: ADMIN and PRACTITIONER allowed; PATIENT and LEAD →
       `/forbidden` (they must use the mobile app).
 
 ### `api.service.ts`
@@ -86,13 +86,13 @@ Test behaviour, not markup. Mock the feature service.
 |---|---|---|
 | Login | Validation messages; wrong password shows "Invalid email or password" (never says which field); loading state; redirect after login | P0 |
 | Dashboard | KPI cards show stats; charts get the right series; empty and error states | P1 |
-| Patients list | Search debounced; filters; pagination; doctor sees only linked patients | P1 |
+| Patients list | Search debounced; filters; pagination; practitioner sees only linked patients | P1 |
 | Patient detail | Tabs load records, reports, programmes; edit form validation; delete confirm (admin only) | P1 |
 | Reports | Upload: file type and size checks, progress, parsed values review, edit and save | P1 |
 | Appointments | Calendar or list; create with slot picker; cancel and complete actions by role | P1 |
 | Leads | Stage change; add activity; schedule follow-up; convert to patient | P1 |
 | Orders, transactions | Status changes; invoice totals and amount in words; PDF download | P1 |
-| Catalogue, products | Create/edit forms; image upload sends the real MIME type; status dropdown; doctor read-only | P1 |
+| Catalogue, products | Create/edit forms; image upload sends the real MIME type; status dropdown; practitioner read-only | P1 |
 | Users (admin) | Create, deactivate, reset password, assign patients | P1 |
 | Badges (admin) | Create and edit criteria | P2 |
 | Settings | Notification preferences saved; theme switch | P2 |
@@ -105,10 +105,10 @@ Playwright, Chromium, against a local backend with the seeded data.
 | # | Journey | Priority |
 |---|---|---|
 | E1 | Admin signs in → dashboard shows numbers → signs out | P0 |
-| E2 | Doctor signs in → sees only linked patients → opens one → sees charts | P0 |
-| E3 | Doctor tries `/users` by URL → forbidden page | P0 |
+| E2 | Practitioner signs in → sees only linked patients → opens one → sees charts | P0 |
+| E3 | Practitioner tries `/users` by URL → forbidden page | P0 |
 | E4 | Access token expires mid-session → page keeps working (silent refresh) | P0 |
-| E5 | Doctor uploads an InBody report → reviews values → saves → patient detail updated | P1 |
+| E5 | Practitioner uploads an InBody report → reviews values → saves → patient detail updated | P1 |
 | E6 | Admin creates invoice → marks paid → PDF downloads | P1 |
 | E7 | Lead converted to patient → appears in patients list | P1 |
 | E8 | Light and dark theme render with no unreadable text (screenshot compare) | P2 |

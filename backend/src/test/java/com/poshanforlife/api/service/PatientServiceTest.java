@@ -3,7 +3,7 @@ package com.poshanforlife.api.service;
 import com.poshanforlife.api.dto.CreatePatientRequest;
 import com.poshanforlife.api.dto.PatientStatsDto;
 import com.poshanforlife.api.dto.UpdatePatientRequest;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.Gender;
 import com.poshanforlife.api.entity.HealthRecord;
 import com.poshanforlife.api.entity.PatientProfile;
@@ -11,7 +11,7 @@ import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.PatientProfileRepository;
 import com.poshanforlife.api.repository.RefreshTokenRepository;
@@ -53,7 +53,7 @@ class PatientServiceTest {
     @Mock
     private PatientProfileRepository patientProfileRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private HealthRecordRepository healthRecordRepository;
     @Mock
@@ -66,82 +66,82 @@ class PatientServiceTest {
     private PatientService patientService;
 
     private AuthenticatedUser admin;
-    private AuthenticatedUser doctor;
-    private UUID doctorId;
+    private AuthenticatedUser practitioner;
+    private UUID practitionerId;
 
     @BeforeEach
     void setUp() {
         patientService = new PatientService(userRepository, patientProfileRepository,
-                doctorPatientRepository, healthRecordRepository, reportRepository, refreshTokenRepository,
+                practitionerPatientRepository, healthRecordRepository, reportRepository, refreshTokenRepository,
                 passwordEncoder);
-        doctorId = UUID.randomUUID();
+        practitionerId = UUID.randomUUID();
         admin = new AuthenticatedUser(UUID.randomUUID().toString(), "admin@x.com", Role.ADMIN);
-        doctor = new AuthenticatedUser(doctorId.toString(), "doc@x.com", Role.DOCTOR);
+        practitioner = new AuthenticatedUser(practitionerId.toString(), "doc@x.com", Role.PRACTITIONER);
     }
 
     @Test
-    void doctorListIsAlwaysScopedToOwnPatientsEvenWithDoctorIdParam() {
-        when(userRepository.searchPatientsOfDoctor(eq(doctorId), any(), any(Pageable.class)))
+    void practitionerListIsAlwaysScopedToOwnPatientsEvenWithPractitionerIdParam() {
+        when(userRepository.searchPatientsOfPractitioner(eq(practitionerId), any(), any(Pageable.class)))
                 .thenReturn(empty(PageRequest.of(0, 10)));
 
-        // a doctor passing someone else's doctorId must still be scoped to self
-        patientService.list(null, UUID.randomUUID(), 1, 10, doctor);
+        // a practitioner passing someone else's practitionerId must still be scoped to self
+        patientService.list(null, UUID.randomUUID(), 1, 10, practitioner);
 
-        verify(userRepository).searchPatientsOfDoctor(eq(doctorId), any(), any(Pageable.class));
+        verify(userRepository).searchPatientsOfPractitioner(eq(practitionerId), any(), any(Pageable.class));
         verify(userRepository, never()).search(any(), any(), any());
     }
 
     @Test
-    void doctorCannotReadUnassignedPatient() {
+    void practitionerCannotReadUnassignedPatient() {
         User patient = newUser("P", "p@x.com", Role.PATIENT);
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctorId, patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitionerId, patient.getId()))
                 .thenReturn(false);
 
-        assertThatThrownBy(() -> patientService.get(patient.getId(), doctor))
+        assertThatThrownBy(() -> patientService.get(patient.getId(), practitioner))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void doctorCannotUpdateUnassignedPatient() {
+    void practitionerCannotUpdateUnassignedPatient() {
         User patient = newUser("P", "p@x.com", Role.PATIENT);
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctorId, patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitionerId, patient.getId()))
                 .thenReturn(false);
 
         assertThatThrownBy(() -> patientService.update(patient.getId(),
-                new UpdatePatientRequest("X Y", null, null, null, null, null, null, null, null), doctor))
+                new UpdatePatientRequest("X Y", null, null, null, null, null, null, null, null), practitioner))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
     void nonPatientIdIs404EvenForAdmin() {
-        User someDoctor = newUser("D", "d@x.com", Role.DOCTOR);
-        when(userRepository.findById(someDoctor.getId())).thenReturn(Optional.of(someDoctor));
+        User somePractitioner = newUser("D", "d@x.com", Role.PRACTITIONER);
+        when(userRepository.findById(somePractitioner.getId())).thenReturn(Optional.of(somePractitioner));
 
-        assertThatThrownBy(() -> patientService.get(someDoctor.getId(), admin))
+        assertThatThrownBy(() -> patientService.get(somePractitioner.getId(), admin))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
     @Test
-    void doctorCreatingPatientIsAutoAssignedToThemselves() {
-        User doctorUser = newUserWithId(doctorId, "Doc", "doc@x.com", Role.DOCTOR);
+    void practitionerCreatingPatientIsAutoAssignedToThemselves() {
+        User practitionerUser = newUserWithId(practitionerId, "Doc", "doc@x.com", Role.PRACTITIONER);
         when(userRepository.existsByEmail(any())).thenReturn(false);
-        when(userRepository.findById(doctorId)).thenReturn(Optional.of(doctorUser));
+        when(userRepository.findById(practitionerId)).thenReturn(Optional.of(practitionerUser));
         when(userRepository.save(any(User.class))).thenAnswer(inv -> withId(inv.getArgument(0)));
 
-        var detail = patientService.create(request("New Patient", "np@x.com", "Passw0rd!", null), doctor);
+        var detail = patientService.create(request("New Patient", "np@x.com", "Passw0rd!", null), practitioner);
 
-        verify(doctorPatientRepository).save(any(DoctorPatient.class));
+        verify(practitionerPatientRepository).save(any(PractitionerPatient.class));
         assertThat(detail.tempPassword()).isNull();
     }
 
     @Test
-    void doctorAssigningAnotherDoctorIsRejected() {
+    void practitionerAssigningAnotherPractitionerIsRejected() {
         when(userRepository.existsByEmail(any())).thenReturn(false);
         assertThatThrownBy(() -> patientService.create(
-                request("New Patient", "np@x.com", "Passw0rd!", UUID.randomUUID()), doctor))
+                request("New Patient", "np@x.com", "Passw0rd!", UUID.randomUUID()), practitioner))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
     }
@@ -157,13 +157,13 @@ class PatientServiceTest {
     }
 
     @Test
-    void adminAssignedDoctorMustBeADoctor() {
-        User patientNotDoctor = newUser("P", "p2@x.com", Role.PATIENT);
+    void adminAssignedPractitionerMustBeAPractitioner() {
+        User patientNotPractitioner = newUser("P", "p2@x.com", Role.PATIENT);
         when(userRepository.existsByEmail(any())).thenReturn(false);
-        when(userRepository.findById(patientNotDoctor.getId())).thenReturn(Optional.of(patientNotDoctor));
+        when(userRepository.findById(patientNotPractitioner.getId())).thenReturn(Optional.of(patientNotPractitioner));
 
         assertThatThrownBy(() -> patientService.create(
-                request("New Patient", "np@x.com", "Passw0rd!", patientNotDoctor.getId()), admin))
+                request("New Patient", "np@x.com", "Passw0rd!", patientNotPractitioner.getId()), admin))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
     }
@@ -238,17 +238,17 @@ class PatientServiceTest {
     }
 
     @Test
-    void statsForDoctorOnlyCoverAssignedPatients() {
-        when(userRepository.findPatientIdsOfDoctor(doctorId)).thenReturn(List.of());
-        PatientStatsDto stats = patientService.stats(doctor);
+    void statsForPractitionerOnlyCoverAssignedPatients() {
+        when(userRepository.findPatientIdsOfPractitioner(practitionerId)).thenReturn(List.of());
+        PatientStatsDto stats = patientService.stats(practitioner);
         assertThat(stats.totalPatients()).isZero();
         assertThat(stats.averageBmi()).isNull();
     }
 
     // ---- fixtures ----------------------------------------------------------
 
-    private CreatePatientRequest request(String name, String email, String password, UUID doctorId) {
-        return new CreatePatientRequest(name, email, password, null, null, null, null, null, null, null, doctorId);
+    private CreatePatientRequest request(String name, String email, String password, UUID practitionerId) {
+        return new CreatePatientRequest(name, email, password, null, null, null, null, null, null, null, practitionerId);
     }
 
     private HealthRecord record(User patient, String weight, String fat) {

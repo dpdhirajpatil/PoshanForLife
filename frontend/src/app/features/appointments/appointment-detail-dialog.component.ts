@@ -21,7 +21,7 @@ import { AppointmentsService } from './appointments.service';
 /**
  * Shared detail/edit view for both the practitioner schedule and the admin
  * overview — full field access (status + notes), matching the backend's
- * DOCTOR/ADMIN update rule (unlike the mobile PATIENT flow, which is
+ * PRACTITIONER/ADMIN update rule (unlike the mobile PATIENT flow, which is
  * restricted to reschedule/cancel only). The list and detail DTOs are the
  * same shape here, so the whole object is passed in rather than re-fetching
  * by id.

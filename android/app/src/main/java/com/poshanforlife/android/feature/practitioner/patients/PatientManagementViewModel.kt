@@ -135,7 +135,7 @@ class PatientManagementViewModel @Inject constructor(
             when (val result = patientRepository.getPatientDetail(id)) {
                 is Result.Success -> {
                     _detailState.update { PatientDetailUiState.Success(result.data) }
-                    _notesText.update { result.data.doctorNotes.orEmpty() }
+                    _notesText.update { result.data.practitionerNotes.orEmpty() }
                 }
                 is Result.Error -> _detailState.update { PatientDetailUiState.Error(result.message) }
                 Result.Loading -> Unit
@@ -190,7 +190,7 @@ class PatientManagementViewModel @Inject constructor(
         val id = checkNotNull(patientId)
         viewModelScope.launch {
             _notesSaveState.update { NotesSaveState.Saving }
-            when (val result = patientRepository.updateDoctorNotes(id, _notesText.value)) {
+            when (val result = patientRepository.updatePractitionerNotes(id, _notesText.value)) {
                 is Result.Success -> _notesSaveState.update { NotesSaveState.Saved }
                 is Result.Error -> _notesSaveState.update { NotesSaveState.Error(result.message) }
                 Result.Loading -> Unit

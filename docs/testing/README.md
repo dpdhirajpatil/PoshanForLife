@@ -52,11 +52,11 @@ never empty and results are repeatable.
 
 - Create a `DevDataSeeder` (backend, `local` and `dev` profiles only) that
   creates, with fictional names:
-  - one ADMIN, two DOCTORs, three PATIENTs, two LEADs;
+  - one ADMIN, two PRACTITIONERs, three PATIENTs, two LEADs;
   - one patient with 12 weekly health records, an InBody report,
     two programmes, one booked appointment and one unpaid invoice;
   - one patient with no data at all (empty-state screens);
-  - one patient linked to the *other* doctor (permission tests).
+  - one patient linked to the *other* practitioner (permission tests).
 - Store passwords for these accounts in CI secrets, not in the repo.
 - Today the accounts exist only by hand (`testpatient1`, `testdoc1`, …) and
   differ between the local DB and the AWS dev DB. The seeder replaces that.

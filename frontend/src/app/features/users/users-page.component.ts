@@ -167,7 +167,7 @@ import { UsersService } from './users.service';
           <mat-icon>key</mat-icon>
           {{ isSelf(user) ? 'Change password' : 'Reset password' }}
         </button>
-        @if (user.role === 'DOCTOR') {
+        @if (user.role === 'PRACTITIONER') {
           <button mat-menu-item (click)="openManagePatients(user)">
             <mat-icon>person_add</mat-icon>
             Manage patients
@@ -227,7 +227,7 @@ import { UsersService } from './users.service';
       background: var(--badge-purple-bg);
       color: var(--badge-purple-fg);
     }
-    .role-doctor {
+    .role-practitioner {
       background: var(--badge-blue-bg);
       color: var(--badge-blue-fg);
     }
@@ -262,7 +262,7 @@ export class UsersPageComponent {
   private readonly toast = inject(ToastService);
   private readonly currentUserId = inject(AuthService).currentUser()?.id;
 
-  protected readonly roles: Role[] = ['ADMIN', 'DOCTOR', 'PATIENT'];
+  protected readonly roles: Role[] = ['ADMIN', 'PRACTITIONER', 'PATIENT'];
   protected readonly columns = ['name', 'email', 'role', 'phone', 'status', 'createdAt', 'actions'];
 
   protected readonly users = signal<UserDetail[]>([]);
@@ -337,11 +337,11 @@ export class UsersPageComponent {
   }
 
   protected openAssignPatients(user: UserDetail): void {
-    openSidePanel(this.dialog, AssignPatientsDialogComponent, { data: { doctor: user } });
+    openSidePanel(this.dialog, AssignPatientsDialogComponent, { data: { practitioner: user } });
   }
 
   protected openManagePatients(user: UserDetail): void {
-    openSidePanel(this.dialog, ManagePatientsDialogComponent, { data: { doctor: user } });
+    openSidePanel(this.dialog, ManagePatientsDialogComponent, { data: { practitioner: user } });
   }
 
   protected deactivate(user: UserDetail): void {

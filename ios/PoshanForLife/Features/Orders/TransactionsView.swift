@@ -11,7 +11,7 @@ struct TransactionsView: View {
     private let isAdmin: Bool
 
     @Environment(\.appTheme) private var theme
-    @State private var doctors: [UserDetail] = []
+    @State private var practitioners: [UserDetail] = []
     @State private var showDateRangeSheet = false
 
     init(repository: TransactionsRepository, userRepository: UserRepository, isAdmin: Bool) {
@@ -31,7 +31,7 @@ struct TransactionsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task {
             await viewModel.load()
-            if isAdmin { await loadDoctors() }
+            if isAdmin { await loadPractitioners() }
         }
         .sheet(isPresented: $showDateRangeSheet) {
             DateRangeFilterSheet(dateFrom: $viewModel.dateFrom, dateTo: $viewModel.dateTo)
@@ -122,16 +122,16 @@ struct TransactionsView: View {
             } label: {
                 if viewModel.practitionerId == nil { Label("All practitioners", systemImage: "checkmark") } else { Text("All practitioners") }
             }
-            ForEach(doctors) { doctor in
+            ForEach(practitioners) { practitioner in
                 Button {
-                    viewModel.practitionerId = doctor.id
+                    viewModel.practitionerId = practitioner.id
                 } label: {
-                    if viewModel.practitionerId == doctor.id { Label(doctor.name, systemImage: "checkmark") } else { Text(doctor.name) }
+                    if viewModel.practitionerId == practitioner.id { Label(practitioner.name, systemImage: "checkmark") } else { Text(practitioner.name) }
                 }
             }
         } label: {
             FilterChip(
-                label: doctors.first(where: { $0.id == viewModel.practitionerId })?.name ?? "Practitioner",
+                label: practitioners.first(where: { $0.id == viewModel.practitionerId })?.name ?? "Practitioner",
                 isActive: viewModel.practitionerId != nil
             )
         }
@@ -209,9 +209,9 @@ struct TransactionsView: View {
 
     // MARK: - Networking
 
-    private func loadDoctors() async {
-        if case .success(let list) = await userRepository.listDoctors() {
-            doctors = list
+    private func loadPractitioners() async {
+        if case .success(let list) = await userRepository.listPractitioners() {
+            practitioners = list
         }
     }
 }

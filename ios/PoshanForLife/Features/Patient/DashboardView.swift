@@ -273,8 +273,8 @@ private struct ActiveProgrammeCard: View {
             DashboardCard {
                 CardTitle(text: programme.catalogueItem?.name ?? "Programme")
 
-                if let doctor = programme.assignedDoctor {
-                    CardMessage(text: "with \(doctor.name)")
+                if let practitioner = programme.assignedPractitioner {
+                    CardMessage(text: "with \(practitioner.name)")
                 }
 
                 ProgressView(value: progress.fraction)

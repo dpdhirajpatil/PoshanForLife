@@ -44,6 +44,6 @@ public class PatientProfile extends BaseEntity {
     @Column(name = "medical_history", columnDefinition = "text")
     private String medicalHistory;
 
-    @Column(name = "doctor_notes", columnDefinition = "text")
-    private String doctorNotes;
+    @Column(name = "practitioner_notes", columnDefinition = "text")
+    private String practitionerNotes;
 }

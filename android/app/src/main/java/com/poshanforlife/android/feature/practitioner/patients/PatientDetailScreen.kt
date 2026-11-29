@@ -105,7 +105,7 @@ fun PatientDetailScreen(
             )
         },
         floatingActionButton = {
-            // Both DOCTOR and ADMIN can create manual (non-INBODY) reports / assign services server-side — see backend prompt 09's and the patient-programmes endpoint's @AdminOrDoctor gates.
+            // Both PRACTITIONER and ADMIN can create manual (non-INBODY) reports / assign services server-side — see backend prompt 09's and the patient-programmes endpoint's @AdminOrPractitioner gates.
             if (detailState is PatientDetailUiState.Success) {
                 when (selectedTab) {
                     1 -> FloatingActionButton(onClick = onCreateReport) {

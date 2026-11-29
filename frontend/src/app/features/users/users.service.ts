@@ -53,10 +53,10 @@ export class UsersService {
       .pipe(map((res) => res.data.filter((p) => p.isActive)));
   }
 
-  /** All active doctors, for the lead-assignment and practitioner-filter pickers. */
-  listDoctors(): Observable<UserDetail[]> {
+  /** All active practitioners, for the lead-assignment and practitioner-filter pickers. */
+  listPractitioners(): Observable<UserDetail[]> {
     return this.api
-      .getPaged<UserDetail[]>('/users', { role: 'DOCTOR', page: 1, limit: 500 })
+      .getPaged<UserDetail[]>('/users', { role: 'PRACTITIONER', page: 1, limit: 500 })
       .pipe(map((res) => res.data.filter((d) => d.isActive)));
   }
 
@@ -88,11 +88,11 @@ export class UsersService {
     return this.api.post<UserDetail>('/users/me/avatar', form);
   }
 
-  assignedPatients(doctorId: string): Observable<UserDetail[]> {
-    return this.api.get<UserDetail[]>(`/users/${doctorId}/patients`);
+  assignedPatients(practitionerId: string): Observable<UserDetail[]> {
+    return this.api.get<UserDetail[]>(`/users/${practitionerId}/patients`);
   }
 
-  assignPatients(doctorId: string, patientIds: string[]): Observable<UserDetail[]> {
-    return this.api.post<UserDetail[]>(`/users/${doctorId}/assign-patients`, { patientIds });
+  assignPatients(practitionerId: string, patientIds: string[]): Observable<UserDetail[]> {
+    return this.api.post<UserDetail[]>(`/users/${practitionerId}/assign-patients`, { patientIds });
   }
 }

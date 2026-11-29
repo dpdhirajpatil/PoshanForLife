@@ -5,7 +5,7 @@ import com.poshanforlife.android.core.network.OrderListItemDto
 import com.poshanforlife.android.core.network.Result
 import com.poshanforlife.android.core.network.UpdateOrderRequest
 
-/** Orders — server-scoped to the caller's own patients for a DOCTOR; ADMIN sees all. */
+/** Orders — server-scoped to the caller's own patients for a PRACTITIONER; ADMIN sees all. */
 interface OrderRepository {
     suspend fun list(
         status: String? = null,

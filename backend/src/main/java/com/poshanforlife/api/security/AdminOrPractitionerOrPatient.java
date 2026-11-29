@@ -12,10 +12,10 @@ import java.lang.annotation.Target;
  * own data. PATIENT data scoping (own record only, everything else is a 404
  * not a 403 — see the reports/health-records services) is enforced in the
  * service layer, using the {@code AuthenticatedUser} principal's id, the
- * same way DOCTOR scoping already works.
+ * same way PRACTITIONER scoping already works.
  */
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
-@PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'PATIENT')")
-public @interface AdminOrDoctorOrPatient {
+@PreAuthorize("hasAnyRole('ADMIN', 'PRACTITIONER', 'PATIENT')")
+public @interface AdminOrPractitionerOrPatient {
 }

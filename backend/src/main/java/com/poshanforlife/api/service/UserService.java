@@ -6,7 +6,7 @@ import com.poshanforlife.api.dto.CreateUserRequest;
 import com.poshanforlife.api.dto.NotificationPrefsRequest;
 import com.poshanforlife.api.dto.UpdateUserRequest;
 import com.poshanforlife.api.dto.UserDetailDto;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
@@ -14,7 +14,7 @@ import com.poshanforlife.api.exception.EmailConflictException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.mapper.UserMapper;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.RefreshTokenRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import com.poshanforlife.api.security.AuthenticatedUser;
@@ -39,7 +39,7 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
@@ -138,13 +138,13 @@ public class UserService {
         refreshTokenRepository.revokeAllForUser(user.getId());
     }
 
-    /** Replaces ALL patient assignments for the doctor in one transaction. */
+    /** Replaces ALL patient assignments for the practitioner in one transaction. */
     @Transactional
-    public List<UserDetailDto> assignPatients(UUID doctorId, AssignPatientsRequest request) {
-        User doctor = find(doctorId);
-        if (doctor.getRole() != Role.DOCTOR) {
+    public List<UserDetailDto> assignPatients(UUID practitionerId, AssignPatientsRequest request) {
+        User practitioner = find(practitionerId);
+        if (practitioner.getRole() != Role.PRACTITIONER) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                    "Patients can only be assigned to a DOCTOR user");
+                    "Patients can only be assigned to a PRACTITIONER user");
         }
 
         List<UUID> ids = List.copyOf(new LinkedHashSet<>(request.patientIds()));
@@ -154,20 +154,20 @@ public class UserService {
                     "One or more patientIds do not refer to existing PATIENT users");
         }
 
-        doctorPatientRepository.deleteByDoctorId(doctorId);
+        practitionerPatientRepository.deleteByPractitionerId(practitionerId);
         for (User patient : patients) {
-            DoctorPatient assignment = new DoctorPatient();
-            assignment.setDoctor(doctor);
+            PractitionerPatient assignment = new PractitionerPatient();
+            assignment.setPractitioner(practitioner);
             assignment.setPatient(patient);
-            doctorPatientRepository.save(assignment);
+            practitionerPatientRepository.save(assignment);
         }
         return patients.stream().map(userMapper::toDetailDto).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<UserDetailDto> getAssignedPatients(UUID doctorId) {
-        find(doctorId); // 404 if the doctor doesn't exist
-        return doctorPatientRepository.findByDoctorId(doctorId).stream()
+    public List<UserDetailDto> getAssignedPatients(UUID practitionerId) {
+        find(practitionerId); // 404 if the practitioner doesn't exist
+        return practitionerPatientRepository.findByPractitionerId(practitionerId).stream()
                 .map(dp -> userMapper.toDetailDto(dp.getPatient()))
                 .toList();
     }

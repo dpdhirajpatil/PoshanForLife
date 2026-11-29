@@ -15,11 +15,11 @@ import { SidePanelHandleComponent } from '../../shared/side-panel-handle.compone
 import { UsersService } from './users.service';
 
 export interface AssignPatientsDialogData {
-  doctor: UserDetail;
+  practitioner: UserDetail;
 }
 
 /**
- * Manages a doctor's patient assignments. Saving REPLACES the full set
+ * Manages a practitioner's patient assignments. Saving REPLACES the full set
  * (backend contract), so the list is pre-selected with current assignments.
  */
 @Component({
@@ -37,7 +37,7 @@ export interface AssignPatientsDialogData {
   ],
   template: `
     <app-side-panel-handle />
-    <h2 mat-dialog-title>Assigned patients — {{ data.doctor.name }}</h2>
+    <h2 mat-dialog-title>Assigned patients — {{ data.practitioner.name }}</h2>
 
     <mat-dialog-content>
       @if (loading()) {
@@ -125,7 +125,7 @@ export class AssignPatientsDialogComponent {
   constructor() {
     forkJoin({
       patients: this.usersService.listPatients(),
-      assigned: this.usersService.assignedPatients(this.data.doctor.id),
+      assigned: this.usersService.assignedPatients(this.data.practitioner.id),
     }).subscribe({
       next: ({ patients, assigned }) => {
         this.patients.set(patients);
@@ -151,9 +151,9 @@ export class AssignPatientsDialogComponent {
 
   save(): void {
     this.saving.set(true);
-    this.usersService.assignPatients(this.data.doctor.id, [...this.selectedIds()]).subscribe({
+    this.usersService.assignPatients(this.data.practitioner.id, [...this.selectedIds()]).subscribe({
       next: (assigned) => {
-        this.toast.success(`${assigned.length} patient(s) assigned to ${this.data.doctor.name}`);
+        this.toast.success(`${assigned.length} patient(s) assigned to ${this.data.practitioner.name}`);
         this.ref.close(true);
       },
       error: (err: ApiError) => {

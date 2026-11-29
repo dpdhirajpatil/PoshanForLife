@@ -35,7 +35,7 @@ function cssVar(name: string): string {
 
 /**
  * The patient detail page's "Health trends" section: latest-vitals summary,
- * chart/table toggle, manual quick-entry (ADMIN/DOCTOR), and delete
+ * chart/table toggle, manual quick-entry (ADMIN/PRACTITIONER), and delete
  * (ADMIN only). Records come back oldest-first from the backend (deltas are
  * computed server-side against each record's immediate predecessor).
  */
@@ -245,7 +245,7 @@ export class HealthRecordsPanelComponent implements OnInit {
   private readonly auth = inject(AuthService);
 
   protected readonly isAdmin = this.auth.isAdmin();
-  protected readonly canManage = this.auth.hasAnyRole('ADMIN', 'DOCTOR');
+  protected readonly canManage = this.auth.hasAnyRole('ADMIN', 'PRACTITIONER');
 
   protected readonly records = signal<HealthRecordEntry[]>([]); // oldest-first, as returned by the backend
   protected readonly loading = signal(false);

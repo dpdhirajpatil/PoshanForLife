@@ -37,7 +37,7 @@ export interface PatientProgramme {
   status: AssignmentStatus;
   notes?: string;
   assignedBy?: { id: string; name: string };
-  assignedDoctor?: { id: string; name: string };
+  assignedPractitioner?: { id: string; name: string };
   order?: AssignmentOrder;
   createdAt: string;
   updatedAt: string;

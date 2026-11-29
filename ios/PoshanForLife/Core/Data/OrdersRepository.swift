@@ -7,7 +7,7 @@ protocol OrdersRepository: AnyObject {
 }
 
 /// `GET /orders` is scoped server-side exactly like `/leads`/`/patients` — a
-/// DOCTOR sees only orders for their own linked patients, an ADMIN sees all.
+/// PRACTITIONER sees only orders for their own linked patients, an ADMIN sees all.
 final class OrdersRepositoryImpl: OrdersRepository {
 
     private let client: APIClient

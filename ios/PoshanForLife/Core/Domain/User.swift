@@ -1,11 +1,9 @@
 import Foundation
 
-/// The wire values are the backend's `Role` enum verbatim. Note `doctor` —
-/// the API says DOCTOR while the UI (and this project's folder names) say
-/// "Practitioner"; the translation happens here and nowhere else.
+/// The wire values are the backend's `Role` enum verbatim.
 enum UserRole: String, Decodable, CaseIterable {
     case admin = "ADMIN"
-    case doctor = "DOCTOR"
+    case practitioner = "PRACTITIONER"
     case patient = "PATIENT"
     case lead = "LEAD"
 
@@ -18,7 +16,7 @@ enum UserRole: String, Decodable, CaseIterable {
     var displayName: String {
         switch self {
         case .admin: return "Admin"
-        case .doctor: return "Practitioner"
+        case .practitioner: return "Practitioner"
         case .patient: return "Patient"
         case .lead: return "Lead"
         }

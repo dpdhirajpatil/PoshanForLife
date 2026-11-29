@@ -28,7 +28,7 @@ import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeRepository;
 import com.poshanforlife.api.repository.DocumentRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.LeadRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
@@ -52,7 +52,7 @@ import java.util.UUID;
 
 /**
  * Draft estimates and GST-aware invoices (extends prompt 08's Transaction/
- * invoice-number machinery). ADMIN+DOCTOR; DOCTOR is scoped to documents
+ * invoice-number machinery). ADMIN+PRACTITIONER; PRACTITIONER is scoped to documents
  * whose lead is assigned to them or whose patient is one of theirs — same
  * pattern as LeadService/PatientService/TransactionService.
  */
@@ -65,7 +65,7 @@ public class DocumentService {
     private final DocumentRepository documentRepository;
     private final LeadRepository leadRepository;
     private final UserRepository userRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final OrderRepository orderRepository;
     private final ProgrammeRepository programmeRepository;
     private final SessionRepository sessionRepository;
@@ -81,14 +81,14 @@ public class DocumentService {
                 "type must be one of estimate, invoice");
         DocumentStatus statusFilter = WireEnums.parse(status, DocumentStatus::fromWire,
                 "status must be one of draft, sent, paid");
-        UUID doctorId = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : null;
+        UUID practitionerId = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : null;
         if (caller.role() == Role.PATIENT) {
             patientId = UUID.fromString(caller.id());
             leadId = null;
             // Estimates are pre-sale/lead-stage artifacts; patients only ever see invoices.
             typeFilter = DocumentType.INVOICE;
         }
-        Page<Document> result = documentRepository.search(leadId, patientId, typeFilter, statusFilter, doctorId,
+        Page<Document> result = documentRepository.search(leadId, patientId, typeFilter, statusFilter, practitionerId,
                 PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending()));
         return result.map(this::toListItem);
     }
@@ -208,7 +208,7 @@ public class DocumentService {
     }
 
     private void requireLeadAccess(Lead lead, AuthenticatedUser caller) {
-        if (caller.role() == Role.DOCTOR
+        if (caller.role() == Role.PRACTITIONER
                 && (lead.getAssignedPractitioner() == null
                     || !lead.getAssignedPractitioner().getId().equals(UUID.fromString(caller.id())))) {
             throw new AccessDeniedException("This lead is not assigned to you");
@@ -216,7 +216,7 @@ public class DocumentService {
     }
 
     private void requirePatientAccess(UUID patientId, AuthenticatedUser caller) {
-        if (caller.role() == Role.DOCTOR && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                 UUID.fromString(caller.id()), patientId)) {
             throw new AccessDeniedException("This patient is not assigned to you");
         }

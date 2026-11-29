@@ -1,9 +1,9 @@
 import Foundation
 
 /// Backs `TransactionsView`. Reads are scoped server-side exactly like
-/// Orders — a DOCTOR sees only transactions for their own linked patients
+/// Orders — a PRACTITIONER sees only transactions for their own linked patients
 /// regardless of `practitionerId` (the backend silently ignores that filter
-/// for a DOCTOR caller, since they're already scoped to themselves), an
+/// for a PRACTITIONER caller, since they're already scoped to themselves), an
 /// ADMIN sees all and can additionally filter by practitioner.
 @MainActor
 final class TransactionsViewModel: ObservableObject {

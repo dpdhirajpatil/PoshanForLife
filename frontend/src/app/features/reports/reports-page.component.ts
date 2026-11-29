@@ -30,7 +30,7 @@ const STATUSES: ReportStatus[] = ['pending', 'processing', 'done', 'error'];
 /**
  * Reports: summary cards over the current filter set, a filterable table,
  * an AI-powered InBody PDF upload flow, and a manual "Create report" form
- * for LAB/PRESCRIPTION/OTHER types. DOCTOR callers are scoped server-side to
+ * for LAB/PRESCRIPTION/OTHER types. PRACTITIONER callers are scoped server-side to
  * their own patients' reports.
  */
 @Component({

@@ -25,7 +25,7 @@ data class OrderProgrammeDto(
     val endDate: String? = null,
     val status: String? = null,
     val assignedBy: UserRefDto? = null,
-    val assignedDoctor: UserRefDto? = null,
+    val assignedPractitioner: UserRefDto? = null,
 )
 
 @Serializable

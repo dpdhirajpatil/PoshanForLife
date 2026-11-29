@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Admin/practitioner Orders browse screen. Reads are scoped server-side
-/// exactly like Documents/Leads/Patients — a DOCTOR sees only their own
+/// exactly like Documents/Leads/Patients — a PRACTITIONER sees only their own
 /// patients' orders, an ADMIN sees all — so there's no role param or
 /// `isAdmin` flag here.
 struct OrdersView: View {

@@ -8,13 +8,13 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Like {@link AdminOrDoctorOrPatient}, plus LEAD — for endpoints a
+ * Like {@link AdminOrPractitionerOrPatient}, plus LEAD — for endpoints a
  * self-signup LEAD account must also reach for its own data (e.g. health
  * records, before staff convert the Lead to a PATIENT). Scoping (own record
  * only, 404 not 403) is enforced in the service layer exactly as for PATIENT.
  */
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
-@PreAuthorize("hasAnyRole('ADMIN', 'DOCTOR', 'PATIENT', 'LEAD')")
-public @interface AdminOrDoctorOrPatientOrLead {
+@PreAuthorize("hasAnyRole('ADMIN', 'PRACTITIONER', 'PATIENT', 'LEAD')")
+public @interface AdminOrPractitionerOrPatientOrLead {
 }

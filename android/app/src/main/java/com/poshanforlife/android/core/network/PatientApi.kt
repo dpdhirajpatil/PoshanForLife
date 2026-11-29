@@ -9,7 +9,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface PatientApi {
-    /** Scoped server-side to the caller's own assigned patients for a DOCTOR. */
+    /** Scoped server-side to the caller's own assigned patients for a PRACTITIONER. */
     @GET("api/v1/patients")
     suspend fun list(
         @Query("search") search: String? = null,
@@ -22,9 +22,9 @@ interface PatientApi {
     suspend fun getPatient(@Path("id") id: String): Response<ApiResponse<PatientDetailDto>>
 
     @PATCH("api/v1/patients/{id}")
-    suspend fun updateDoctorNotes(
+    suspend fun updatePractitionerNotes(
         @Path("id") id: String,
-        @Body request: UpdateDoctorNotesRequest,
+        @Body request: UpdatePractitionerNotesRequest,
     ): Response<ApiResponse<PatientDetailDto>>
 
     /** No status/limit query support server-side — filter+pick client-side (see PatientRepositoryImpl). */

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminOnlyGuard } from './core/guards/admin-only.guard';
-import { adminOrDoctorGuard } from './core/guards/admin-or-doctor.guard';
+import { adminOrPractitionerGuard } from './core/guards/admin-or-practitioner.guard';
 import { authGuard } from './core/guards/auth.guard';
 import { LoginComponent } from './features/auth/login.component';
 import { ForbiddenComponent } from './features/errors/forbidden.component';
@@ -22,13 +22,13 @@ export const routes: Routes = [
       import('./features/transactions/invoice-page.component').then(
         (m) => m.InvoicePageComponent,
       ),
-    canActivate: [authGuard, adminOrDoctorGuard],
+    canActivate: [authGuard, adminOrPractitionerGuard],
     title: 'Poshan · Invoice',
   },
   {
     path: '',
     component: ShellComponent,
-    canActivate: [authGuard, adminOrDoctorGuard],
+    canActivate: [authGuard, adminOrPractitionerGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', loadChildren: () => import('./features/dashboard/dashboard.routes') },

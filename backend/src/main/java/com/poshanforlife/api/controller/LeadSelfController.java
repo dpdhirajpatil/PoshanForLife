@@ -25,7 +25,7 @@ import java.util.Map;
 /**
  * Self-service endpoints for a mobile self-signup account (role LEAD) to act
  * on their own Lead record — kept separate from LeadController, which is
- * class-level @AdminOrDoctor for the staff-facing CRM endpoints.
+ * class-level @AdminOrPractitioner for the staff-facing CRM endpoints.
  */
 @RestController
 @RequestMapping("/api/v1/leads/me")

@@ -5,7 +5,7 @@ import com.poshanforlife.api.dto.CreateTransactionRequest;
 import com.poshanforlife.api.dto.TransactionDetailDto;
 import com.poshanforlife.api.dto.TransactionListResponseDto;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctor;
+import com.poshanforlife.api.security.AdminOrPractitioner;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.TransactionService;
 import jakarta.validation.Valid;
@@ -26,14 +26,14 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * The financial ledger. GET is ADMIN+DOCTOR (DOCTOR scoped server-side);
+ * The financial ledger. GET is ADMIN+PRACTITIONER (PRACTITIONER scoped server-side);
  * POST (manual entry, and the documented source=mobile_app webhook variant)
  * is ADMIN-only.
  */
 @RestController
 @RequestMapping("/api/v1/transactions")
 @RequiredArgsConstructor
-@AdminOrDoctor
+@AdminOrPractitioner
 public class TransactionController {
 
     private final TransactionService transactionService;

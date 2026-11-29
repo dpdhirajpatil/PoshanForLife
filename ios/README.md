@@ -56,7 +56,7 @@ Verification status:
 | --- | --- | --- | --- |
 | PATIENT | TabView, 4 + More | Patient | Home · Track · Programmes · Reports · More (Appointments, Profile) |
 | LEAD | TabView, 4 tabs | Lead | Home · Track · Goals · Profile |
-| DOCTOR | TabView, 4 + More | Staff | Patients · Leads · Upload · Schedule · More (Orders, Products, Settings) |
+| PRACTITIONER | TabView, 4 + More | Staff | Patients · Leads · Upload · Schedule · More (Orders, Products, Settings) |
 | ADMIN | NavigationStack + List | Staff | Dashboard · Patients · Leads · Orders · Transactions · Products · Settings |
 
 Admin is a settings-style List, not a tab bar — the iOS-native answer to the
@@ -160,7 +160,7 @@ tree won.
 
 ## Notes carried over from the Android build
 
-- `Features/Practitioner` is the **DOCTOR** role on the wire. Translation lives
+- `Features/Practitioner` is the **PRACTITIONER** role on the wire. Translation lives
   in `UserRole` and nowhere else.
 - `User.email` is optional. Phone-OTP accounts have a verified phone instead,
   and the backend guarantees only that every user has at least one of the two.
@@ -258,7 +258,7 @@ tapping a row pushes the model rather than re-fetching it.
 **There is no service description, and there cannot be one.** The prompt asks
 the detail screen for a full description; `ServiceRefDto` carries only id, name,
 serviceCode and a duration, and the catalogue endpoint that holds the
-description (`/catalogue/{type}`) is class-level `@AdminOrDoctor` — a patient
+description (`/catalogue/{type}`) is class-level `@AdminOrPractitioner` — a patient
 gets `403 INSUFFICIENT_ROLE`, verified live. Android doesn't show one either.
 
 The three service types measure different things, so each gets its own
@@ -308,7 +308,7 @@ of surfacing as "Reports tab never appeared".
 | --- | --- | --- |
 | `testpatient1@example.com` | `Admin@123` | one programme, two sessions (one past, one future), one challenge; also the Dashboard and Appointments tests |
 | `empty.patient@example.com` | `Empty@1234` | no assignments at all — the empty state |
-| `testdoc1@example.com` | `Admin@123` | the practitioner side; already linked to testpatient1 in `doctor_patients` |
+| `testdoc1@example.com` | `Admin@123` | the practitioner side; already linked to testpatient1 in `practitioner_patients` |
 
 The dev database is reseeded from outside this repo from time to time, which
 deletes any account created with `POST /users`. If the empty-state test starts
@@ -344,7 +344,7 @@ that, and the UI test asserts the slot label and the list row agree.
   scheduled/completed/cancelled.
 - Slot times serialise as `"HH:mm:ss"`, not the `"HH:mm"` the DTO comment says.
 - `GET /appointments/practitioners` is the only way a patient can discover who
-  they may book with; booking with anyone not in `doctor_patients` is refused.
+  they may book with; booking with anyone not in `practitioner_patients` is refused.
 - A patient may only touch `scheduledAt` and `status=cancelled`. Notes and any
   other status are `INSUFFICIENT_ROLE`.
 - **Rescheduling a cancelled appointment silently revives it** to `scheduled`.
@@ -431,7 +431,7 @@ Every `relatedEntityType` the backend actually sends (`patient`, `lead`,
 `report`, `badge` — grep-verified against all ten `notificationService.create`
 call sites) targets an iOS screen that **does not exist yet**: Practitioner's
 Patients/Leads tabs are still placeholders, there's no report-detail screen
-for a doctor recipient, and there's no Badges screen at all. `DeepLinkRouter`
+for a practitioner recipient, and there's no Badges screen at all. `DeepLinkRouter`
 correctly captures the target from both a tapped push and a tapped in-app row
 — that part is real and testable — but nothing consumes it into an actual
 navigation today, and building fake destinations to paper over that gap would

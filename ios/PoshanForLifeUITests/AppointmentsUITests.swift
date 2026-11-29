@@ -3,7 +3,7 @@ import XCTest
 /// IOS-07 — Appointments, both role variants.
 ///
 /// Integration test: needs the backend on localhost:8080 and the seeded
-/// `testpatient1` / `testdoc1` pair (they must be linked in `doctor_patients`,
+/// `testpatient1` / `testdoc1` pair (they must be linked in `practitioner_patients`,
 /// which the dev seed already does — booking is only ever with an assigned
 /// practitioner).
 ///

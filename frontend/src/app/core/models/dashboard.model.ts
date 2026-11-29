@@ -1,7 +1,7 @@
-/** myPatients is DOCTOR-only (null for ADMIN); avgInBodyScore/pendingReviews/etc. are already caller-scoped by the backend. */
+/** myPatients is PRACTITIONER-only (null for ADMIN); avgInBodyScore/pendingReviews/etc. are already caller-scoped by the backend. */
 export interface DashboardKpis {
   totalPatients: number;
-  activeDoctors: number;
+  activePractitioners: number;
   reportsThisMonth: number;
   avgInBodyScore: number | null;
   myPatients: number | null;
@@ -46,13 +46,13 @@ export interface AttentionPatient {
   reason: AttentionReason;
 }
 
-export interface DoctorPatientCount {
-  doctorId: string;
-  doctorName: string;
+export interface PractitionerPatientCount {
+  practitionerId: string;
+  practitionerName: string;
   patientCount: number;
 }
 
-/** GET /dashboard/stats — attentionPatients (DOCTOR) / assignmentOverview (ADMIN) are mutually exclusive. */
+/** GET /dashboard/stats — attentionPatients (PRACTITIONER) / assignmentOverview (ADMIN) are mutually exclusive. */
 export interface DashboardStats {
   kpis: DashboardKpis;
   pbfSixMonthTrend: PbfTrendPoint[];
@@ -60,5 +60,5 @@ export interface DashboardStats {
   bodyCompositionScatter: BodyCompositionPoint[];
   recentActivity: DashboardActivity[];
   attentionPatients: AttentionPatient[] | null;
-  assignmentOverview: DoctorPatientCount[] | null;
+  assignmentOverview: PractitionerPatientCount[] | null;
 }

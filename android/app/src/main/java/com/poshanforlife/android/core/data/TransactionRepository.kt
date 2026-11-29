@@ -5,7 +5,7 @@ import com.poshanforlife.android.core.network.TransactionDetailDto
 import com.poshanforlife.android.core.network.TransactionListResponseDto
 import com.poshanforlife.android.core.network.UserDetailDto
 
-/** The financial ledger — server-scoped to the caller's own patients for a DOCTOR. */
+/** The financial ledger — server-scoped to the caller's own patients for a PRACTITIONER. */
 interface TransactionRepository {
     suspend fun list(
         search: String? = null,

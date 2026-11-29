@@ -141,7 +141,7 @@ def main():
 
     print("Fetching old data from Supabase …")
     src = {t: fetch("pfl_" + t) for t in [
-        "users", "patient_profiles", "doctor_patients", "programmes", "sessions",
+        "users", "patient_profiles", "practitioner_patients", "programmes", "sessions",
         "challenges", "patient_programmes", "orders", "transactions",
         "health_records", "notifications",
     ]}
@@ -193,18 +193,18 @@ def main():
         "height_cm": p.get("height_cm"),
         "emergency_contact": p.get("emergency_contact"),
         "medical_history": p.get("medical_history"),
-        "doctor_notes": p.get("doctor_notes"),
+        "practitioner_notes": p.get("practitioner_notes"),
         "created_at": p["created_at"],
         "updated_at": p["updated_at"],
     } for p in src["patient_profiles"]]
 
     links = [{
         "id": uid(dp["id"]),
-        "doctor_id": user_id[dp["doctor_id"]],
+        "practitioner_id": user_id[dp["practitioner_id"]],
         "patient_id": user_id[dp["patient_id"]],
         "created_at": dp.get("assigned_at"),
         "updated_at": dp.get("assigned_at"),
-    } for dp in src["doctor_patients"]]
+    } for dp in src["practitioner_patients"]]
 
     dropped_covers = []
 
@@ -268,7 +268,7 @@ def main():
         "status": enum(p.get("status"), PP_STATUSES, "ACTIVE"),
         "notes": p.get("notes"),
         "assigned_by": user_id.get(p.get("assignedById")),
-        "assigned_doctor_id": user_id.get(p.get("doctorId")),
+        "assigned_practitioner_id": user_id.get(p.get("practitionerId")),
         "created_at": p["createdAt"],
         "updated_at": p["updatedAt"],
     } for p in src["patient_programmes"]]
@@ -341,7 +341,7 @@ def main():
 DELETE FROM notifications; DELETE FROM transactions; DELETE FROM orders;
 DELETE FROM patient_programmes; DELETE FROM catalogue_service_codes;
 DELETE FROM programmes; DELETE FROM sessions; DELETE FROM challenges;
-DELETE FROM health_records; DELETE FROM doctor_patients; DELETE FROM patient_profiles;
+DELETE FROM health_records; DELETE FROM practitioner_patients; DELETE FROM patient_profiles;
 DELETE FROM refresh_tokens;
 DELETE FROM users WHERE email <> {lit(SEED_ADMIN_EMAIL)};
 """ if opts.purge else ""
@@ -355,11 +355,11 @@ DELETE FROM users WHERE email <> {lit(SEED_ADMIN_EMAIL)};
                 "date_of_birth", "is_active", "created_at", "updated_at"], users),
         upsert("patient_profiles",
                ["id", "user_id", "gender", "blood_group", "height_cm", "emergency_contact",
-                "medical_history", "doctor_notes", "created_at", "updated_at"],
+                "medical_history", "practitioner_notes", "created_at", "updated_at"],
                profiles, conflict="user_id"),
-        upsert("doctor_patients",
-               ["id", "doctor_id", "patient_id", "created_at", "updated_at"],
-               links, conflict="doctor_id, patient_id"),
+        upsert("practitioner_patients",
+               ["id", "practitioner_id", "patient_id", "created_at", "updated_at"],
+               links, conflict="practitioner_id, patient_id"),
         upsert("programmes",
                ["id", "name", "service_code", "type", "price_inr", "description",
                 "cover_image_url", "status", "duration_weeks", "created_by",
@@ -378,7 +378,7 @@ DELETE FROM users WHERE email <> {lit(SEED_ADMIN_EMAIL)};
         upsert("patient_programmes",
                ["id", "patient_id", "service_type", "programme_id", "session_id",
                 "challenge_id", "start_date", "end_date", "price_inr", "status", "notes",
-                "assigned_by", "assigned_doctor_id", "created_at", "updated_at"], pps),
+                "assigned_by", "assigned_practitioner_id", "created_at", "updated_at"], pps),
         upsert("orders",
                ["id", "patient_id", "patient_programme_id", "amount_inr", "status",
                 "payment_status", "notes", "created_by", "created_at", "updated_at"], orders),
@@ -409,7 +409,7 @@ DELETE FROM users WHERE email <> {lit(SEED_ADMIN_EMAIL)};
 
     print("\nDone. Imported:")
     for label, rows in [("users", users), ("patient profiles", profiles),
-                        ("doctor-patient links", links), ("programmes", programmes),
+                        ("practitioner-patient links", links), ("programmes", programmes),
                         ("sessions", sessions), ("challenges", challenges),
                         ("service assignments", pps), ("orders", orders),
                         ("transactions", txs), ("health records", records),

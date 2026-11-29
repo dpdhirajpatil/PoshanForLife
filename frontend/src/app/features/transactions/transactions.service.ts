@@ -14,7 +14,7 @@ import { ApiService } from '../../core/services/api.service';
 
 export interface TransactionListQuery {
   search?: string;
-  /** Practitioner (createdBy) — ADMIN only; ignored server-side for DOCTOR callers. */
+  /** Practitioner (createdBy) — ADMIN only; ignored server-side for PRACTITIONER callers. */
   userId?: string;
   catalogue?: ServiceType;
   paymentType?: PaymentType;
@@ -35,7 +35,7 @@ export interface CreateTransactionPayload {
 }
 
 /**
- * The financial ledger. Reads are ADMIN+DOCTOR (DOCTOR scoped server-side);
+ * The financial ledger. Reads are ADMIN+PRACTITIONER (PRACTITIONER scoped server-side);
  * manual entry is ADMIN-only. Most transactions are created as a side effect
  * of assigning a service or marking an order paid — this create() is for
  * offline manual entries (or a future payment-gateway webhook).

@@ -31,7 +31,7 @@ struct PatientDetailView: View {
     /// gate is explicit, as on Android.
     private var isStaff: Bool {
         let role = authViewModel.state.user?.role
-        return role == .admin || role == .doctor
+        return role == .admin || role == .practitioner
     }
 
     private enum Section: String, CaseIterable, Identifiable {

@@ -29,7 +29,7 @@ import { UsersService } from '../users/users.service';
 import { AppointmentDetailDialogComponent } from './appointment-detail-dialog.component';
 import { AppointmentsService } from './appointments.service';
 
-/** Org-wide appointments, filterable by practitioner/date/status — ADMIN only (DOCTOR gets the schedule view instead). */
+/** Org-wide appointments, filterable by practitioner/date/status — ADMIN only (PRACTITIONER gets the schedule view instead). */
 @Component({
   selector: 'app-admin-appointments-overview',
   standalone: true,
@@ -219,7 +219,7 @@ export class AdminAppointmentsOverviewComponent {
   protected readonly dateTo = new FormControl<Date | null>(null);
 
   constructor() {
-    this.usersService.listDoctors().subscribe((doctors) => this.practitioners.set(doctors));
+    this.usersService.listPractitioners().subscribe((practitioners) => this.practitioners.set(practitioners));
     this.load();
     merge(
       this.practitionerId.valueChanges,

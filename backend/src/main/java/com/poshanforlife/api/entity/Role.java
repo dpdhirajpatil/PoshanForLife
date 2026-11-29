@@ -9,7 +9,7 @@ package com.poshanforlife.api.entity;
  */
 public enum Role {
     ADMIN,
-    DOCTOR,
+    PRACTITIONER,
     PATIENT,
     LEAD
 }

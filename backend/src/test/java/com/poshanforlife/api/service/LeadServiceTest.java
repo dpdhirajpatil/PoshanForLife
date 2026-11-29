@@ -68,10 +68,10 @@ class LeadServiceTest {
     private LeadService leadService;
 
     private User admin;
-    private User doctor;
-    private User otherDoctor;
+    private User practitioner;
+    private User otherPractitioner;
     private AuthenticatedUser adminCaller;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
 
     @BeforeEach
     void setUp() {
@@ -79,13 +79,13 @@ class LeadServiceTest {
                 programmeRepository, notificationService, patientService, patientProgrammeService);
 
         admin = newUser("Admin", Role.ADMIN);
-        doctor = newUser("Dr Priya", Role.DOCTOR);
-        otherDoctor = newUser("Dr Arjun", Role.DOCTOR);
+        practitioner = newUser("Dr Priya", Role.PRACTITIONER);
+        otherPractitioner = newUser("Dr Arjun", Role.PRACTITIONER);
         adminCaller = new AuthenticatedUser(admin.getId().toString(), "admin@poshan.test", Role.ADMIN);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
 
         lenient().when(userRepository.getReferenceById(admin.getId())).thenReturn(admin);
-        lenient().when(userRepository.getReferenceById(doctor.getId())).thenReturn(doctor);
+        lenient().when(userRepository.getReferenceById(practitioner.getId())).thenReturn(practitioner);
         lenient().when(leadRepository.save(any(Lead.class))).thenAnswer(inv -> withId(inv.getArgument(0)));
         lenient().when(leadActivityRepository.save(any(LeadActivity.class)))
                 .thenAnswer(inv -> withId(inv.getArgument(0)));
@@ -93,51 +93,51 @@ class LeadServiceTest {
     }
 
     @Test
-    void create_doctorCallerAutoAssignsSelf() {
+    void create_practitionerCallerAutoAssignsSelf() {
         CreateLeadRequest request = new CreateLeadRequest("Neha Kapoor", "9000000001", null, null, null,
                 null, LeadSource.WEBSITE, null, null, null, null, null);
 
-        LeadDetailDto dto = leadService.create(request, doctorCaller);
+        LeadDetailDto dto = leadService.create(request, practitionerCaller);
 
-        assertThat(dto.assignedPractitioner().id()).isEqualTo(doctor.getId().toString());
+        assertThat(dto.assignedPractitioner().id()).isEqualTo(practitioner.getId().toString());
         assertThat(dto.stage()).isEqualTo(LeadStage.NEW);
     }
 
     @Test
-    void create_doctorCannotAssignToAnotherDoctor() {
+    void create_practitionerCannotAssignToAnotherPractitioner() {
         CreateLeadRequest request = new CreateLeadRequest("Neha Kapoor", null, null, null, null, null,
-                LeadSource.WEBSITE, null, null, otherDoctor.getId(), null, null);
+                LeadSource.WEBSITE, null, null, otherPractitioner.getId(), null, null);
 
-        assertThatThrownBy(() -> leadService.create(request, doctorCaller))
+        assertThatThrownBy(() -> leadService.create(request, practitionerCaller))
                 .isInstanceOf(ApiException.class);
     }
 
     @Test
     void create_adminAssignsSpecificPractitioner() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         CreateLeadRequest request = new CreateLeadRequest("Neha Kapoor", null, null, null, null, null,
-                LeadSource.REFERRAL, null, null, doctor.getId(), null, null);
+                LeadSource.REFERRAL, null, null, practitioner.getId(), null, null);
 
         LeadDetailDto dto = leadService.create(request, adminCaller);
 
-        assertThat(dto.assignedPractitioner().id()).isEqualTo(doctor.getId().toString());
+        assertThat(dto.assignedPractitioner().id()).isEqualTo(practitioner.getId().toString());
     }
 
     @Test
-    void get_doctorDeniedForUnassignedLead() {
+    void get_practitionerDeniedForUnassignedLead() {
         Lead lead = existingLead(null);
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
 
-        assertThatThrownBy(() -> leadService.get(lead.getId(), doctorCaller))
+        assertThatThrownBy(() -> leadService.get(lead.getId(), practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void get_doctorAllowedForOwnAssignedLead() {
-        Lead lead = existingLead(doctor);
+    void get_practitionerAllowedForOwnAssignedLead() {
+        Lead lead = existingLead(practitioner);
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
 
-        LeadDetailDto dto = leadService.get(lead.getId(), doctorCaller);
+        LeadDetailDto dto = leadService.get(lead.getId(), practitionerCaller);
 
         assertThat(dto.id()).isEqualTo(lead.getId().toString());
     }
@@ -208,7 +208,7 @@ class LeadServiceTest {
 
     @Test
     void convert_success_delegatesToPatientServiceAndSetsConvertedStage() {
-        Lead lead = existingLead(doctor);
+        Lead lead = existingLead(practitioner);
         lead.setEmail("lead@example.com");
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
         User createdPatient = newUser("New Patient", Role.PATIENT);
@@ -249,7 +249,7 @@ class LeadServiceTest {
     @Test
     void requestConsultation_notifiesAssignedPractitioner() {
         User leadUser = newUser("Signup Lead", Role.LEAD);
-        Lead lead = existingLead(doctor);
+        Lead lead = existingLead(practitioner);
         lead.setConvertedPatient(leadUser);
         when(leadRepository.findByConvertedPatientId(leadUser.getId())).thenReturn(Optional.of(lead));
         when(userRepository.getReferenceById(leadUser.getId())).thenReturn(leadUser);
@@ -257,7 +257,7 @@ class LeadServiceTest {
 
         leadService.requestConsultation(new RequestConsultationRequest("Morning", "Please call"), leadCaller);
 
-        verify(notificationService).create(eq(doctor), eq(Notification.TYPE_CONSULTATION_REQUEST),
+        verify(notificationService).create(eq(practitioner), eq(Notification.TYPE_CONSULTATION_REQUEST),
                 any(), any(), eq("lead"), eq(lead.getId()));
         ArgumentCaptor<LeadActivity> captor = ArgumentCaptor.forClass(LeadActivity.class);
         verify(leadActivityRepository).save(captor.capture());
@@ -311,7 +311,7 @@ class LeadServiceTest {
 
     @Test
     void scheduleFollowup_setsNextFollowupAtAndNotifiesPractitioner() {
-        Lead lead = existingLead(doctor);
+        Lead lead = existingLead(practitioner);
         when(leadRepository.findById(lead.getId())).thenReturn(Optional.of(lead));
         ScheduleFollowupRequest request = new ScheduleFollowupRequest(
                 OffsetDateTime.parse("2026-08-01T10:00:00+05:30"), "Call about pricing");
@@ -319,7 +319,7 @@ class LeadServiceTest {
         leadService.scheduleFollowup(lead.getId(), request, adminCaller);
 
         assertThat(lead.getNextFollowupAt()).isNotNull();
-        verify(notificationService).create(eq(doctor), eq(Notification.TYPE_LEAD_FOLLOWUP), any(), any(),
+        verify(notificationService).create(eq(practitioner), eq(Notification.TYPE_LEAD_FOLLOWUP), any(), any(),
                 eq("lead"), eq(lead.getId()));
         verify(leadActivityRepository).save(any());
     }

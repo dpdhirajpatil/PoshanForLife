@@ -85,7 +85,7 @@ fun AppNavGraph(navController: NavHostController = rememberNavController()) {
                         } else {
                             RootRoutes.PATIENT_GRAPH
                         }
-                    Role.DOCTOR -> RootRoutes.PRACTITIONER_GRAPH
+                    Role.PRACTITIONER -> RootRoutes.PRACTITIONER_GRAPH
                     Role.ADMIN -> RootRoutes.ADMIN_GRAPH
                     Role.LEAD -> RootRoutes.LEAD_GRAPH
                     // Unrecognized role (backend enum drift): fail safe to logged-out, never crash.

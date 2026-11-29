@@ -14,9 +14,9 @@ import java.util.UUID;
 
 /**
  * name and source are required; everything else is optional.
- * assignedPractitionerId is ADMIN-only — a DOCTOR caller is always
+ * assignedPractitionerId is ADMIN-only — a PRACTITIONER caller is always
  * auto-assigned to the new lead (LeadService rejects an explicit value from
- * a DOCTOR).
+ * a PRACTITIONER).
  */
 public record CreateLeadRequest(
         @NotBlank @Size(min = 2, max = 255) String name,

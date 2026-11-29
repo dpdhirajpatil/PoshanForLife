@@ -83,7 +83,7 @@ final class PatientManagementViewModel: ObservableObject {
         let result = await patientsRepository.detail(id: patientId)
         detailState = result.cardState
         if case .success(let patient) = result {
-            notesText = patient.doctorNotes ?? ""
+            notesText = patient.practitionerNotes ?? ""
         }
 
         async let reportsResult = reportsRepository.reports(patientId: patientId)
@@ -117,7 +117,7 @@ final class PatientManagementViewModel: ObservableObject {
     func saveNotes() async {
         guard let patientId else { return }
         notesSaveState = .saving
-        switch await patientsRepository.updateNotes(id: patientId, doctorNotes: notesText) {
+        switch await patientsRepository.updateNotes(id: patientId, practitionerNotes: notesText) {
         case .success:
             notesSaveState = .saved
         case .failure(let error):

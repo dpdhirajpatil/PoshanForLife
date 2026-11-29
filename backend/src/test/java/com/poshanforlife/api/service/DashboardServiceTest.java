@@ -6,7 +6,7 @@ import com.poshanforlife.api.dto.BodyCompositionPointDto;
 import com.poshanforlife.api.dto.DashboardActivityDto;
 import com.poshanforlife.api.dto.DashboardKpisDto;
 import com.poshanforlife.api.dto.DashboardStatsDto;
-import com.poshanforlife.api.dto.DoctorPatientCountDto;
+import com.poshanforlife.api.dto.PractitionerPatientCountDto;
 import com.poshanforlife.api.dto.PatientStatsDto;
 import com.poshanforlife.api.dto.PbfTrendPointDto;
 import com.poshanforlife.api.entity.HealthRecord;
@@ -74,9 +74,9 @@ class DashboardServiceTest {
     private DashboardService dashboardService;
 
     private User admin;
-    private User doctor;
+    private User practitioner;
     private AuthenticatedUser adminCaller;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
 
     @BeforeEach
     void setUp() {
@@ -84,9 +84,9 @@ class DashboardServiceTest {
                 patientProfileRepository, reportRepository, leadRepository, leadActivityRepository);
 
         admin = newUser("Admin", Role.ADMIN);
-        doctor = newUser("Dr Priya", Role.DOCTOR);
+        practitioner = newUser("Dr Priya", Role.PRACTITIONER);
         adminCaller = new AuthenticatedUser(admin.getId().toString(), "admin@poshan.test", Role.ADMIN);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
     }
 
     // ---- computeKpis -----------------------------------------------------
@@ -96,7 +96,7 @@ class DashboardServiceTest {
         ReportRepository.ReportStats reportStats = reportStats(10L, 2L, 1L, 6L, 1L);
         LeadRepository.LeadStats leadStats = leadStats(4L);
         when(patientService.stats(adminCaller)).thenReturn(new PatientStatsDto(12, 5, BigDecimal.valueOf(22.5), null));
-        when(userRepository.countByRoleAndIsActiveTrue(Role.DOCTOR)).thenReturn(3L);
+        when(userRepository.countByRoleAndIsActiveTrue(Role.PRACTITIONER)).thenReturn(3L);
         when(reportRepository.countStats(isNull(), isNull(), isNull(), isNull(), eq(""), any(), any(), any(),
                 any(), any(), any(), any())).thenReturn(reportStats);
         when(leadRepository.countStats(isNull(), isNull(), eq(""), any(), any(), any(),
@@ -105,7 +105,7 @@ class DashboardServiceTest {
         DashboardKpisDto kpis = dashboardService.computeKpis(adminCaller, null, false);
 
         assertThat(kpis.totalPatients()).isEqualTo(12);
-        assertThat(kpis.activeDoctors()).isEqualTo(3);
+        assertThat(kpis.activePractitioners()).isEqualTo(3);
         assertThat(kpis.reportsThisMonth()).isEqualTo(6);
         assertThat(kpis.avgInBodyScore()).isEqualByComparingTo("22.5");
         assertThat(kpis.myPatients()).isNull();
@@ -114,18 +114,18 @@ class DashboardServiceTest {
     }
 
     @Test
-    void computeKpis_doctor_myPatientsEqualsScopedTotal() {
-        UUID doctorId = doctor.getId();
+    void computeKpis_practitioner_myPatientsEqualsScopedTotal() {
+        UUID practitionerId = practitioner.getId();
         ReportRepository.ReportStats reportStats = reportStats(5L, 0L, 0L, 2L, 0L);
         LeadRepository.LeadStats leadStats = leadStats(1L);
-        when(patientService.stats(doctorCaller)).thenReturn(new PatientStatsDto(4, 2, BigDecimal.valueOf(24.0), null));
-        when(userRepository.countByRoleAndIsActiveTrue(Role.DOCTOR)).thenReturn(3L);
-        when(reportRepository.countStats(isNull(), isNull(), eq(doctorId), isNull(), eq(""), any(), any(), any(),
+        when(patientService.stats(practitionerCaller)).thenReturn(new PatientStatsDto(4, 2, BigDecimal.valueOf(24.0), null));
+        when(userRepository.countByRoleAndIsActiveTrue(Role.PRACTITIONER)).thenReturn(3L);
+        when(reportRepository.countStats(isNull(), isNull(), eq(practitionerId), isNull(), eq(""), any(), any(), any(),
                 any(), any(), any(), any())).thenReturn(reportStats);
-        when(leadRepository.countStats(eq(doctorId), isNull(), eq(""), any(), any(), any(),
+        when(leadRepository.countStats(eq(practitionerId), isNull(), eq(""), any(), any(), any(),
                 any(), any(), any(), any(), any(), any())).thenReturn(leadStats);
 
-        DashboardKpisDto kpis = dashboardService.computeKpis(doctorCaller, doctorId, true);
+        DashboardKpisDto kpis = dashboardService.computeKpis(practitionerCaller, practitionerId, true);
 
         assertThat(kpis.myPatients()).isEqualTo(4L);
         assertThat(kpis.totalPatients()).isEqualTo(4);
@@ -249,11 +249,11 @@ class DashboardServiceTest {
 
     @Test
     void computeAttentionPatients_flagsNeverRecordedAndStale() {
-        UUID doctorId = doctor.getId();
+        UUID practitionerId = practitioner.getId();
         User neverRecorded = newUser("Never Recorded", Role.PATIENT);
         User stale = newUser("Stale Patient", Role.PATIENT);
         User upToDate = newUser("Fresh Patient", Role.PATIENT);
-        when(userRepository.findPatientIdsOfDoctor(doctorId))
+        when(userRepository.findPatientIdsOfPractitioner(practitionerId))
                 .thenReturn(List.of(neverRecorded.getId(), stale.getId(), upToDate.getId()));
         when(userRepository.findAllById(List.of(neverRecorded.getId(), stale.getId(), upToDate.getId())))
                 .thenReturn(List.of(neverRecorded, stale, upToDate));
@@ -264,7 +264,7 @@ class DashboardServiceTest {
         freshRecord.setRecordedAt(Instant.now().minus(1, ChronoUnit.DAYS));
         when(healthRecordRepository.findLatestPerPatient()).thenReturn(List.of(staleRecord, freshRecord));
 
-        List<AttentionPatientDto> attention = dashboardService.computeAttentionPatients(doctorId);
+        List<AttentionPatientDto> attention = dashboardService.computeAttentionPatients(practitionerId);
 
         assertThat(attention).extracting(AttentionPatientDto::patientId, AttentionPatientDto::reason)
                 .containsExactlyInAnyOrder(
@@ -274,50 +274,50 @@ class DashboardServiceTest {
 
     @Test
     void computeAttentionPatients_emptyWhenNoAssignedPatients() {
-        when(userRepository.findPatientIdsOfDoctor(doctor.getId())).thenReturn(List.of());
+        when(userRepository.findPatientIdsOfPractitioner(practitioner.getId())).thenReturn(List.of());
 
-        assertThat(dashboardService.computeAttentionPatients(doctor.getId())).isEmpty();
+        assertThat(dashboardService.computeAttentionPatients(practitioner.getId())).isEmpty();
     }
 
     // ---- computeAssignmentOverview -------------------------------------------
 
     @Test
     void computeAssignmentOverview_mapsRepositoryRows() {
-        UserRepository.DoctorPatientCount row = mock(UserRepository.DoctorPatientCount.class);
-        when(row.getDoctorId()).thenReturn(doctor.getId());
-        when(row.getDoctorName()).thenReturn(doctor.getName());
+        UserRepository.PractitionerPatientCount row = mock(UserRepository.PractitionerPatientCount.class);
+        when(row.getPractitionerId()).thenReturn(practitioner.getId());
+        when(row.getPractitionerName()).thenReturn(practitioner.getName());
         when(row.getPatientCount()).thenReturn(7L);
-        when(userRepository.countPatientsPerDoctor(Role.DOCTOR)).thenReturn(List.of(row));
+        when(userRepository.countPatientsPerPractitioner(Role.PRACTITIONER)).thenReturn(List.of(row));
 
-        List<DoctorPatientCountDto> overview = dashboardService.computeAssignmentOverview();
+        List<PractitionerPatientCountDto> overview = dashboardService.computeAssignmentOverview();
 
-        assertThat(overview).containsExactly(new DoctorPatientCountDto(doctor.getId(), doctor.getName(), 7L));
+        assertThat(overview).containsExactly(new PractitionerPatientCountDto(practitioner.getId(), practitioner.getName(), 7L));
     }
 
     // ---- getStats role branching ---------------------------------------------
 
     @Test
-    void getStats_doctor_getsAttentionPatientsNotAssignmentOverview() {
-        UUID doctorId = doctor.getId();
-        when(userRepository.findPatientIdsOfDoctor(doctorId)).thenReturn(List.of());
+    void getStats_practitioner_getsAttentionPatientsNotAssignmentOverview() {
+        UUID practitionerId = practitioner.getId();
+        when(userRepository.findPatientIdsOfPractitioner(practitionerId)).thenReturn(List.of());
         when(healthRecordRepository.findLatestPerPatient()).thenReturn(List.of());
         when(healthRecordRepository.findByRecordDateGreaterThanEqual(any())).thenReturn(List.of());
-        when(patientService.stats(doctorCaller)).thenReturn(new PatientStatsDto(0, 0, null, null));
-        when(userRepository.countByRoleAndIsActiveTrue(Role.DOCTOR)).thenReturn(1L);
+        when(patientService.stats(practitionerCaller)).thenReturn(new PatientStatsDto(0, 0, null, null));
+        when(userRepository.countByRoleAndIsActiveTrue(Role.PRACTITIONER)).thenReturn(1L);
         ReportRepository.ReportStats reportStats = reportStats(0L, 0L, 0L, 0L, 0L);
         LeadRepository.LeadStats leadStats = leadStats(0L);
-        when(reportRepository.countStats(isNull(), isNull(), eq(doctorId), isNull(), eq(""), any(), any(), any(),
+        when(reportRepository.countStats(isNull(), isNull(), eq(practitionerId), isNull(), eq(""), any(), any(), any(),
                 any(), any(), any(), any())).thenReturn(reportStats);
-        when(leadRepository.countStats(eq(doctorId), isNull(), eq(""), any(), any(), any(),
+        when(leadRepository.countStats(eq(practitionerId), isNull(), eq(""), any(), any(), any(),
                 any(), any(), any(), any(), any(), any())).thenReturn(leadStats);
-        lenient().when(userRepository.searchPatientsOfDoctor(eq(doctorId), eq(""), any()))
+        lenient().when(userRepository.searchPatientsOfPractitioner(eq(practitionerId), eq(""), any()))
                 .thenReturn(new PageImpl<>(List.of()));
-        lenient().when(reportRepository.search(isNull(), isNull(), eq(doctorId), isNull(), eq(""), any(), any(), any()))
+        lenient().when(reportRepository.search(isNull(), isNull(), eq(practitionerId), isNull(), eq(""), any(), any(), any()))
                 .thenReturn(new PageImpl<>(List.of()));
-        lenient().when(leadActivityRepository.findRecentByType(eq(LeadActivityType.STAGE_CHANGE), eq(doctorId), any()))
+        lenient().when(leadActivityRepository.findRecentByType(eq(LeadActivityType.STAGE_CHANGE), eq(practitionerId), any()))
                 .thenReturn(List.of());
 
-        DashboardStatsDto stats = dashboardService.getStats(doctorCaller);
+        DashboardStatsDto stats = dashboardService.getStats(practitionerCaller);
 
         assertThat(stats.attentionPatients()).isNotNull();
         assertThat(stats.assignmentOverview()).isNull();
@@ -328,7 +328,7 @@ class DashboardServiceTest {
         when(healthRecordRepository.findLatestPerPatient()).thenReturn(List.of());
         when(healthRecordRepository.findByRecordDateGreaterThanEqual(any())).thenReturn(List.of());
         when(patientService.stats(adminCaller)).thenReturn(new PatientStatsDto(0, 0, null, null));
-        when(userRepository.countByRoleAndIsActiveTrue(Role.DOCTOR)).thenReturn(0L);
+        when(userRepository.countByRoleAndIsActiveTrue(Role.PRACTITIONER)).thenReturn(0L);
         ReportRepository.ReportStats reportStats = reportStats(0L, 0L, 0L, 0L, 0L);
         LeadRepository.LeadStats leadStats = leadStats(0L);
         when(reportRepository.countStats(isNull(), isNull(), isNull(), isNull(), eq(""), any(), any(), any(),
@@ -340,7 +340,7 @@ class DashboardServiceTest {
                 .thenReturn(new PageImpl<>(List.of()));
         lenient().when(leadActivityRepository.findRecentByType(eq(LeadActivityType.STAGE_CHANGE), isNull(), any()))
                 .thenReturn(List.of());
-        when(userRepository.countPatientsPerDoctor(Role.DOCTOR)).thenReturn(List.of());
+        when(userRepository.countPatientsPerPractitioner(Role.PRACTITIONER)).thenReturn(List.of());
 
         DashboardStatsDto stats = dashboardService.getStats(adminCaller);
 

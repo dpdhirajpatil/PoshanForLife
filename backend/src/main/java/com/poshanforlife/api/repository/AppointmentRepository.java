@@ -19,7 +19,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
      * patientId/practitionerId/status are each optional (null = unscoped);
      * from/to are always set by the service (open-ended range instead of a
      * null-typed timestamp param). Exactly one of patientId/practitionerId is
-     * non-null for a PATIENT/DOCTOR caller; both null for ADMIN.
+     * non-null for a PATIENT/PRACTITIONER caller; both null for ADMIN.
      */
     @EntityGraph(attributePaths = {"patient", "practitioner", "createdBy"})
     @Query("""

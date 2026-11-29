@@ -34,7 +34,7 @@ import { CatalogueService } from './catalogue.service';
 
 /**
  * One table for all three catalogue types (used by each tab). ADMIN gets the
- * add/edit/delete controls and the inline status dropdown; DOCTOR gets a
+ * add/edit/delete controls and the inline status dropdown; PRACTITIONER gets a
  * read-only view with status badges.
  */
 @Component({
@@ -312,7 +312,7 @@ export class CatalogueTableComponent {
     nonNullable: true,
   });
 
-  /** Doctors browse read-only — no actions column. */
+  /** Practitioners browse read-only — no actions column. */
   protected readonly columns = signal(
     this.isAdmin
       ? ['name', 'serviceCode', 'type', 'price', 'status', 'actions']

@@ -5,14 +5,14 @@ import com.poshanforlife.api.dto.ChangePasswordRequest;
 import com.poshanforlife.api.dto.CreateUserRequest;
 import com.poshanforlife.api.dto.NotificationPrefsRequest;
 import com.poshanforlife.api.dto.UpdateUserRequest;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.EmailConflictException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.mapper.UserMapperImpl;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.RefreshTokenRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import com.poshanforlife.api.security.AuthenticatedUser;
@@ -45,7 +45,7 @@ class UserServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
     @Mock
@@ -55,25 +55,25 @@ class UserServiceTest {
 
     private UserService userService;
 
-    private User doctor;
+    private User practitioner;
     private AuthenticatedUser adminCaller;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
 
     @BeforeEach
     void setUp() throws Exception {
-        userService = new UserService(userRepository, doctorPatientRepository,
+        userService = new UserService(userRepository, practitionerPatientRepository,
                 refreshTokenRepository, passwordEncoder, new UserMapperImpl(), storageService);
 
-        doctor = newUser("Dr. Jones", "dr@poshanforlife.com", Role.DOCTOR, "Doc@1234");
+        practitioner = newUser("Dr. Jones", "dr@poshanforlife.com", Role.PRACTITIONER, "Doc@1234");
         adminCaller = new AuthenticatedUser(UUID.randomUUID().toString(), "admin@x.com", Role.ADMIN);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), doctor.getEmail(), Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), practitioner.getEmail(), Role.PRACTITIONER);
     }
 
     @Test
     void createRejectsDuplicateEmailWith409() {
         when(userRepository.existsByEmail("dr@poshanforlife.com")).thenReturn(true);
         assertThatThrownBy(() -> userService.create(
-                new CreateUserRequest("Dr. Jones", "DR@PoshanForLife.com", "Passw0rd!", Role.DOCTOR, null)))
+                new CreateUserRequest("Dr. Jones", "DR@PoshanForLife.com", "Passw0rd!", Role.PRACTITIONER, null)))
                 .isInstanceOfSatisfying(EmailConflictException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.EMAIL_CONFLICT));
     }
@@ -84,7 +84,7 @@ class UserServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
 
         var dto = userService.create(
-                new CreateUserRequest("New Doc", "new@poshanforlife.com", "Passw0rd!", Role.DOCTOR, "999"));
+                new CreateUserRequest("New Doc", "new@poshanforlife.com", "Passw0rd!", Role.PRACTITIONER, "999"));
 
         verify(userRepository).save(any(User.class));
         assertThat(dto.toString()).doesNotContain("Passw0rd!");
@@ -94,10 +94,10 @@ class UserServiceTest {
 
     @Test
     void nonAdminSelfUpdateCanChangeNameAndPhone() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
 
-        var dto = userService.update(doctor.getId(),
-                new UpdateUserRequest("New Name", "12345", null, null, null, null), doctorCaller);
+        var dto = userService.update(practitioner.getId(),
+                new UpdateUserRequest("New Name", "12345", null, null, null, null), practitionerCaller);
 
         assertThat(dto.name()).isEqualTo("New Name");
         assertThat(dto.phone()).isEqualTo("12345");
@@ -105,52 +105,52 @@ class UserServiceTest {
 
     @Test
     void nonAdminSelfUpdateSendingAdminFieldsIsRejected() {
-        assertThatThrownBy(() -> userService.update(doctor.getId(),
-                new UpdateUserRequest(null, null, Role.ADMIN, null, null, null), doctorCaller))
+        assertThatThrownBy(() -> userService.update(practitioner.getId(),
+                new UpdateUserRequest(null, null, Role.ADMIN, null, null, null), practitionerCaller))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
     }
 
     @Test
     void nonAdminCannotTouchAnotherUser() {
-        assertThatThrownBy(() -> userService.get(UUID.randomUUID(), doctorCaller))
+        assertThatThrownBy(() -> userService.get(UUID.randomUUID(), practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
     void softDeleteDeactivatesAndRevokesTokens() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
 
-        userService.softDelete(doctor.getId());
+        userService.softDelete(practitioner.getId());
 
-        assertThat(doctor.isActive()).isFalse();
-        verify(refreshTokenRepository).revokeAllForUser(doctor.getId());
+        assertThat(practitioner.isActive()).isFalse();
+        verify(refreshTokenRepository).revokeAllForUser(practitioner.getId());
     }
 
     @Test
     void selfPasswordChangeRequiresCorrectCurrentPassword() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
 
-        assertThatThrownBy(() -> userService.changePassword(doctor.getId(),
-                new ChangePasswordRequest("wrong-current", "NewPass1", "NewPass1"), doctorCaller))
+        assertThatThrownBy(() -> userService.changePassword(practitioner.getId(),
+                new ChangePasswordRequest("wrong-current", "NewPass1", "NewPass1"), practitionerCaller))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
     }
 
     @Test
     void adminCanChangeAnotherUsersPasswordWithoutCurrentPassword() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
 
-        userService.changePassword(doctor.getId(),
+        userService.changePassword(practitioner.getId(),
                 new ChangePasswordRequest(null, "NewPass1", "NewPass1"), adminCaller);
 
-        assertThat(passwordEncoder.matches("NewPass1", doctor.getPasswordHash())).isTrue();
-        verify(refreshTokenRepository).revokeAllForUser(doctor.getId());
+        assertThat(passwordEncoder.matches("NewPass1", practitioner.getPasswordHash())).isTrue();
+        verify(refreshTokenRepository).revokeAllForUser(practitioner.getId());
     }
 
     @Test
     void mismatchedConfirmPasswordIsRejected() {
-        assertThatThrownBy(() -> userService.changePassword(doctor.getId(),
+        assertThatThrownBy(() -> userService.changePassword(practitioner.getId(),
                 new ChangePasswordRequest(null, "NewPass1", "Different1"), adminCaller))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
@@ -160,20 +160,20 @@ class UserServiceTest {
     void assignPatientsReplacesExistingAssignmentsInOneTransaction() throws Exception {
         User patient1 = newUser("P1", "p1@x.com", Role.PATIENT, "Pass1234");
         User patient2 = newUser("P2", "p2@x.com", Role.PATIENT, "Pass1234");
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         when(userRepository.findByIdInAndRole(anyList(), any()))
                 .thenReturn(List.of(patient1, patient2));
 
-        var result = userService.assignPatients(doctor.getId(),
+        var result = userService.assignPatients(practitioner.getId(),
                 new AssignPatientsRequest(List.of(patient1.getId(), patient2.getId())));
 
-        verify(doctorPatientRepository).deleteByDoctorId(doctor.getId());
-        verify(doctorPatientRepository, times(2)).save(any(DoctorPatient.class));
+        verify(practitionerPatientRepository).deleteByPractitionerId(practitioner.getId());
+        verify(practitionerPatientRepository, times(2)).save(any(PractitionerPatient.class));
         assertThat(result).hasSize(2);
     }
 
     @Test
-    void assignPatientsRejectsNonDoctorTargetsAndUnknownPatients() {
+    void assignPatientsRejectsNonPractitionerTargetsAndUnknownPatients() {
         User patientTarget = newUserQuiet("P", "p@x.com", Role.PATIENT);
         when(userRepository.findById(patientTarget.getId())).thenReturn(Optional.of(patientTarget));
         assertThatThrownBy(() -> userService.assignPatients(patientTarget.getId(),
@@ -181,21 +181,21 @@ class UserServiceTest {
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
 
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         when(userRepository.findByIdInAndRole(anyList(), any())).thenReturn(List.of());
-        assertThatThrownBy(() -> userService.assignPatients(doctor.getId(),
+        assertThatThrownBy(() -> userService.assignPatients(practitioner.getId(),
                 new AssignPatientsRequest(List.of(UUID.randomUUID()))))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.VALIDATION_ERROR));
-        verify(doctorPatientRepository, never()).deleteByDoctorId(any());
+        verify(practitionerPatientRepository, never()).deleteByPractitionerId(any());
     }
 
     @Test
     void notificationPrefsMergeKeepsUnsentFields() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
 
-        var dto = userService.updateNotificationPrefs(doctor.getId(),
-                new NotificationPrefsRequest(false, null, null, null), doctorCaller);
+        var dto = userService.updateNotificationPrefs(practitioner.getId(),
+                new NotificationPrefsRequest(false, null, null, null), practitionerCaller);
 
         assertThat(dto.notificationPrefs().inbodyReport()).isFalse();
         assertThat(dto.notificationPrefs().patientAssigned()).isTrue();
@@ -204,15 +204,15 @@ class UserServiceTest {
 
     @Test
     void updateAvatarUploadsToAvatarsFolderAndPersistsUrl() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         org.springframework.web.multipart.MultipartFile file =
                 org.mockito.Mockito.mock(org.springframework.web.multipart.MultipartFile.class);
         when(storageService.uploadImage(file, "avatars")).thenReturn("https://cdn.example/avatars/x.jpg");
 
-        var dto = userService.updateAvatar(doctor.getId(), file);
+        var dto = userService.updateAvatar(practitioner.getId(), file);
 
         assertThat(dto.avatarUrl()).isEqualTo("https://cdn.example/avatars/x.jpg");
-        assertThat(doctor.getAvatarUrl()).isEqualTo("https://cdn.example/avatars/x.jpg");
+        assertThat(practitioner.getAvatarUrl()).isEqualTo("https://cdn.example/avatars/x.jpg");
     }
 
     private User newUser(String name, String email, Role role, String rawPassword) throws Exception {

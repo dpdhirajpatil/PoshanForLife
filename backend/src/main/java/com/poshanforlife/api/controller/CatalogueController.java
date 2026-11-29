@@ -6,7 +6,7 @@ import com.poshanforlife.api.dto.CreateCatalogueItemRequest;
 import com.poshanforlife.api.dto.UpdateCatalogueItemRequest;
 import com.poshanforlife.api.entity.CatalogueItemType;
 import com.poshanforlife.api.security.AdminOnly;
-import com.poshanforlife.api.security.AdminOrDoctor;
+import com.poshanforlife.api.security.AdminOrPractitioner;
 import com.poshanforlife.api.security.AuthenticatedUser;
 import com.poshanforlife.api.service.CatalogueService;
 import com.poshanforlife.api.service.SupabaseStorageService;
@@ -34,12 +34,12 @@ import java.util.UUID;
 /**
  * One controller for the three parallel catalogue resource groups —
  * {type} binds to programmes | sessions | challenges (converter registered
- * in WebConfig). Reads are ADMIN+DOCTOR; every write is ADMIN-only.
+ * in WebConfig). Reads are ADMIN+PRACTITIONER; every write is ADMIN-only.
  */
 @RestController
 @RequestMapping("/api/v1/catalogue/{type}")
 @RequiredArgsConstructor
-@AdminOrDoctor
+@AdminOrPractitioner
 public class CatalogueController {
 
     private final CatalogueService catalogueService;

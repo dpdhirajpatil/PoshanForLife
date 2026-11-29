@@ -21,7 +21,7 @@ import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
 import com.poshanforlife.api.repository.ChallengeRepository;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.OrderRepository;
 import com.poshanforlife.api.repository.ProgrammeRepository;
 import com.poshanforlife.api.repository.SessionRepository;
@@ -45,7 +45,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The financial ledger. Reads are ADMIN+DOCTOR (DOCTOR scoped to their
+ * The financial ledger. Reads are ADMIN+PRACTITIONER (PRACTITIONER scoped to their
  * patients); manual entry is ADMIN-only. Most transactions are created as a
  * side effect elsewhere (assignment activation, order mark-as-paid) via
  * {@link TransactionFactory} — this service's create() is for manual offline
@@ -60,7 +60,7 @@ public class TransactionService {
 
     private final TransactionRepository transactionRepository;
     private final OrderRepository orderRepository;
-    private final DoctorPatientRepository doctorPatientRepository;
+    private final PractitionerPatientRepository practitionerPatientRepository;
     private final ProgrammeRepository programmeRepository;
     private final SessionRepository sessionRepository;
     private final ChallengeRepository challengeRepository;
@@ -84,16 +84,16 @@ public class TransactionService {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "dateTo cannot be before dateFrom");
         }
 
-        UUID doctorId = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : null;
-        // userId (practitioner) is an ADMIN-only filter; silently ignored for DOCTOR callers,
+        UUID callerPractitionerId = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : null;
+        // userId (practitioner) is an ADMIN-only filter; silently ignored for PRACTITIONER callers,
         // who are already hard-scoped to their own patients regardless
         UUID practitionerId = caller.role() == Role.ADMIN ? userId : null;
 
         Page<Transaction> txPage = transactionRepository.search(paymentTypeFilter, catalogueFilter,
-                practitionerId, doctorId, term, from, to,
+                practitionerId, callerPractitionerId, term, from, to,
                 PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending()));
         TransactionRepository.TransactionTotals totals = transactionRepository.sumTotals(
-                paymentTypeFilter, catalogueFilter, practitionerId, doctorId, term, from, to);
+                paymentTypeFilter, catalogueFilter, practitionerId, callerPractitionerId, term, from, to);
 
         TransactionTotalsDto summary = new TransactionTotalsDto(
                 totals.getTotalAmount(), totals.getTotalCredit().abs());
@@ -142,7 +142,7 @@ public class TransactionService {
     private Transaction findAccessible(UUID id, AuthenticatedUser caller) {
         Transaction tx = transactionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Transaction", id));
-        if (caller.role() == Role.DOCTOR && !doctorPatientRepository.existsByDoctorIdAndPatientId(
+        if (caller.role() == Role.PRACTITIONER && !practitionerPatientRepository.existsByPractitionerIdAndPatientId(
                 UUID.fromString(caller.id()), tx.getPatient().getId())) {
             throw new AccessDeniedException("This patient's transactions are not assigned to you");
         }
@@ -184,7 +184,7 @@ public class TransactionService {
                     pp.getEndDate(),
                     pp.getStatus(),
                     userRef(pp.getAssignedBy()),
-                    userRef(pp.getAssignedDoctor()));
+                    userRef(pp.getAssignedPractitioner()));
         }
         return new TransactionDetailDto(
                 tx.getId().toString(),

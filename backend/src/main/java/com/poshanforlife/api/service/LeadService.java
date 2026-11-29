@@ -55,7 +55,7 @@ import java.util.UUID;
 
 /**
  * CRM leads: the pipeline (NEW..CONVERTED/LOST), their activity timeline, and
- * the convert-to-patient flow. Reads/writes are ADMIN+DOCTOR; DOCTOR callers
+ * the convert-to-patient flow. Reads/writes are ADMIN+PRACTITIONER; PRACTITIONER callers
  * are hard-scoped to leads assigned to them (assignedPractitioner), matching
  * the same access-scoping pattern as patients/reports.
  */
@@ -80,8 +80,8 @@ public class LeadService {
                 "source must be one of referral, social_media, website, walk_in, phone, whatsapp, mobile_app, other");
         String term = (search == null || search.isBlank()) ? "" : search.trim();
 
-        // DOCTOR is hard-scoped to their own leads; practitionerId is ADMIN-only.
-        UUID doctorId = caller.role() == Role.DOCTOR ? UUID.fromString(caller.id()) : practitionerId;
+        // PRACTITIONER is hard-scoped to their own leads; practitionerId is ADMIN-only.
+        UUID scopedPractitionerId = caller.role() == Role.PRACTITIONER ? UUID.fromString(caller.id()) : practitionerId;
 
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
         Instant todayStart = today.atStartOfDay(ZoneOffset.UTC).toInstant();
@@ -89,9 +89,9 @@ public class LeadService {
         Instant weekStart = today.with(DayOfWeek.MONDAY).atStartOfDay(ZoneOffset.UTC).toInstant();
 
         var pageable = PageRequest.of(Math.max(page - 1, 0), limit, Sort.by("createdAt").descending());
-        Page<Lead> result = leadRepository.search(stageFilter, doctorId, sourceFilter, followupToday,
+        Page<Lead> result = leadRepository.search(stageFilter, scopedPractitionerId, sourceFilter, followupToday,
                 term, todayStart, todayEnd, pageable);
-        LeadRepository.LeadStats stats = leadRepository.countStats(doctorId, sourceFilter, term,
+        LeadRepository.LeadStats stats = leadRepository.countStats(scopedPractitionerId, sourceFilter, term,
                 todayStart, todayEnd, weekStart,
                 LeadStage.NEW, LeadStage.CONTACTED, LeadStage.QUALIFIED, LeadStage.PROPOSED,
                 LeadStage.CONVERTED, LeadStage.LOST);
@@ -104,10 +104,10 @@ public class LeadService {
         UUID callerId = UUID.fromString(caller.id());
 
         User assignedPractitioner;
-        if (caller.role() == Role.DOCTOR) {
+        if (caller.role() == Role.PRACTITIONER) {
             if (request.assignedPractitionerId() != null && !request.assignedPractitionerId().equals(callerId)) {
                 throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "Doctors cannot assign leads to another doctor");
+                        "Practitioners cannot assign leads to another practitioner");
             }
             assignedPractitioner = userRepository.getReferenceById(callerId);
         } else {
@@ -218,12 +218,12 @@ public class LeadService {
                     "email is required to convert this lead (it has none on file)");
         }
 
-        UUID assignedDoctorId = lead.getAssignedPractitioner() != null
+        UUID assignedPractitionerId = lead.getAssignedPractitioner() != null
                 ? lead.getAssignedPractitioner().getId() : null;
 
         CreatePatientRequest patientRequest = new CreatePatientRequest(
                 name, email, null, phone, request.dateOfBirth(), lead.getGender(),
-                request.bloodGroup(), request.heightCm(), null, null, assignedDoctorId);
+                request.bloodGroup(), request.heightCm(), null, null, assignedPractitionerId);
 
         // A mobile self-signup lead already has a linked User (role LEAD) —
         // promote that same row instead of creating a duplicate account.
@@ -243,7 +243,7 @@ public class LeadService {
                     request.serviceType() == CatalogueItemType.PROGRAMME ? request.assignServiceId() : null,
                     request.serviceType() == CatalogueItemType.SESSION ? request.assignServiceId() : null,
                     request.serviceType() == CatalogueItemType.CHALLENGE ? request.assignServiceId() : null,
-                    request.startDate(), request.price(), null, assignedDoctorId);
+                    request.startDate(), request.price(), null, assignedPractitionerId);
             patientProgrammeService.create(patientId, assignmentRequest, caller);
         }
 
@@ -337,7 +337,7 @@ public class LeadService {
     }
 
     private void requireAccess(Lead lead, AuthenticatedUser caller) {
-        if (caller.role() == Role.DOCTOR
+        if (caller.role() == Role.PRACTITIONER
                 && (lead.getAssignedPractitioner() == null
                     || !lead.getAssignedPractitioner().getId().equals(UUID.fromString(caller.id())))) {
             throw new AccessDeniedException("This lead is not assigned to you");
@@ -349,9 +349,9 @@ public class LeadService {
             return null;
         }
         return userRepository.findById(id)
-                .filter(u -> u.getRole() == Role.DOCTOR)
+                .filter(u -> u.getRole() == Role.PRACTITIONER)
                 .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "assignedPractitionerId does not refer to a DOCTOR user"));
+                        "assignedPractitionerId does not refer to a PRACTITIONER user"));
     }
 
     private Programme findProgramme(UUID id) {

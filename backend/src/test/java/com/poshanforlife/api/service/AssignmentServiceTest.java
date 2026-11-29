@@ -1,13 +1,13 @@
 package com.poshanforlife.api.service;
 
 import com.poshanforlife.api.dto.CreateAssignmentRequest;
-import com.poshanforlife.api.entity.DoctorPatient;
+import com.poshanforlife.api.entity.PractitionerPatient;
 import com.poshanforlife.api.entity.Notification;
 import com.poshanforlife.api.entity.Role;
 import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.ErrorCode;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 class AssignmentServiceTest {
 
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private UserRepository userRepository;
     @Mock
@@ -40,47 +40,47 @@ class AssignmentServiceTest {
 
     private AssignmentService assignmentService;
 
-    private User doctor;
+    private User practitioner;
     private User patient;
 
     @BeforeEach
     void setUp() {
-        assignmentService = new AssignmentService(doctorPatientRepository, userRepository, notificationService);
-        doctor = newUser("Dr. Jones", Role.DOCTOR);
+        assignmentService = new AssignmentService(practitionerPatientRepository, userRepository, notificationService);
+        practitioner = newUser("Dr. Jones", Role.PRACTITIONER);
         patient = newUser("Pat Kumar", Role.PATIENT);
     }
 
     @Test
-    void createSavesLinkAndNotifiesDoctor() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+    void createSavesLinkAndNotifiesPractitioner() {
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
-        when(doctorPatientRepository.save(any(DoctorPatient.class))).thenAnswer(inv -> {
-            DoctorPatient dp = inv.getArgument(0);
+        when(practitionerPatientRepository.save(any(PractitionerPatient.class))).thenAnswer(inv -> {
+            PractitionerPatient dp = inv.getArgument(0);
             setField(dp, UUID.randomUUID());
             return dp;
         });
 
-        var dto = assignmentService.create(new CreateAssignmentRequest(doctor.getId(), patient.getId()));
+        var dto = assignmentService.create(new CreateAssignmentRequest(practitioner.getId(), patient.getId()));
 
-        assertThat(dto.doctor().name()).isEqualTo("Dr. Jones");
+        assertThat(dto.practitioner().name()).isEqualTo("Dr. Jones");
         assertThat(dto.patient().name()).isEqualTo("Pat Kumar");
         ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
-        verify(notificationService).create(eq(doctor), eq(Notification.TYPE_PATIENT_ASSIGNED), any(),
+        verify(notificationService).create(eq(practitioner), eq(Notification.TYPE_PATIENT_ASSIGNED), any(),
                 messageCaptor.capture(), eq("patient"), eq(patient.getId()));
         assertThat(messageCaptor.getValue()).contains("Pat Kumar");
     }
 
     @Test
     void duplicatePairIs409AssignmentConflict() {
-        when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> assignmentService.create(
-                new CreateAssignmentRequest(doctor.getId(), patient.getId())))
+                new CreateAssignmentRequest(practitioner.getId(), patient.getId())))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.ASSIGNMENT_CONFLICT));
         verify(notificationService, never()).create(any(), any(), any(), any(), any(), any());
@@ -88,7 +88,7 @@ class AssignmentServiceTest {
 
     @Test
     void wrongRolesAreRejected() {
-        // doctorId pointing at a patient
+        // practitionerId pointing at a patient
         when(userRepository.findById(patient.getId())).thenReturn(Optional.of(patient));
         assertThatThrownBy(() -> assignmentService.create(
                 new CreateAssignmentRequest(patient.getId(), patient.getId())))
@@ -99,7 +99,7 @@ class AssignmentServiceTest {
     @Test
     void deleteMissingAssignmentIs404() {
         UUID id = UUID.randomUUID();
-        when(doctorPatientRepository.findById(id)).thenReturn(Optional.empty());
+        when(practitionerPatientRepository.findById(id)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> assignmentService.delete(id))
                 .isInstanceOfSatisfying(ApiException.class,
                         ex -> assertThat(ex.getCode()).isEqualTo(ErrorCode.RESOURCE_NOT_FOUND));
@@ -107,11 +107,11 @@ class AssignmentServiceTest {
 
     @Test
     void listFiltersByPatientId() {
-        DoctorPatient dp = new DoctorPatient();
+        PractitionerPatient dp = new PractitionerPatient();
         setField(dp, UUID.randomUUID());
-        dp.setDoctor(doctor);
+        dp.setPractitioner(practitioner);
         dp.setPatient(patient);
-        when(doctorPatientRepository.findByPatientId(patient.getId())).thenReturn(java.util.List.of(dp));
+        when(practitionerPatientRepository.findByPatientId(patient.getId())).thenReturn(java.util.List.of(dp));
 
         var result = assignmentService.list(null, patient.getId());
 
@@ -135,9 +135,9 @@ class AssignmentServiceTest {
         return user;
     }
 
-    private static void setField(DoctorPatient dp, UUID id) {
+    private static void setField(PractitionerPatient dp, UUID id) {
         try {
-            Field f = DoctorPatient.class.getSuperclass().getDeclaredField("id");
+            Field f = PractitionerPatient.class.getSuperclass().getDeclaredField("id");
             f.setAccessible(true);
             f.set(dp, id);
         } catch (ReflectiveOperationException e) {

@@ -26,7 +26,7 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 /**
  * Create/edit patient. Two sections: account info and medical info.
- * The assigned-doctor select only exists for ADMIN callers — doctors are
+ * The assigned-practitioner select only exists for ADMIN callers — practitioners are
  * auto-assigned by the backend. Password is optional on create; when blank
  * the backend generates a temp password which the list page shows once.
  */
@@ -95,10 +95,10 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
           @if (!isEdit && isAdmin) {
             <mat-form-field appearance="outline">
-              <mat-label>Assign to doctor (optional)</mat-label>
-              <mat-select formControlName="assignedDoctorId">
+              <mat-label>Assign to practitioner (optional)</mat-label>
+              <mat-select formControlName="assignedPractitionerId">
                 <mat-option [value]="null">— None —</mat-option>
-                @for (doc of doctors(); track doc.id) {
+                @for (doc of practitioners(); track doc.id) {
                   <mat-option [value]="doc.id">{{ doc.name }}</mat-option>
                 }
               </mat-select>
@@ -203,7 +203,7 @@ export class PatientFormDialogComponent {
   protected readonly isAdmin = inject(AuthService).isAdmin();
   protected readonly isEdit = !!this.data.patient;
   protected readonly saving = signal(false);
-  protected readonly doctors = signal<UserDetail[]>([]);
+  protected readonly practitioners = signal<UserDetail[]>([]);
   protected readonly genders: Gender[] = ['MALE', 'FEMALE', 'OTHER'];
   protected readonly bloodGroups = BLOOD_GROUPS;
 
@@ -215,7 +215,7 @@ export class PatientFormDialogComponent {
     ],
     phone: [this.data.patient?.phone ?? ''],
     password: ['', [Validators.minLength(8), Validators.pattern(/\d/)]],
-    assignedDoctorId: [null as string | null],
+    assignedPractitionerId: [null as string | null],
     dateOfBirth: [this.data.patient?.dateOfBirth ? new Date(this.data.patient.dateOfBirth) : null],
     gender: [this.data.patient?.gender ?? null],
     bloodGroup: [this.data.patient?.bloodGroup ?? null],
@@ -227,8 +227,8 @@ export class PatientFormDialogComponent {
   constructor() {
     if (this.isAdmin && !this.isEdit) {
       this.usersService
-        .list({ role: 'DOCTOR', page: 1, limit: 100 })
-        .subscribe((res) => this.doctors.set(res.data.filter((d) => d.isActive)));
+        .list({ role: 'PRACTITIONER', page: 1, limit: 100 })
+        .subscribe((res) => this.practitioners.set(res.data.filter((d) => d.isActive)));
     }
   }
 
@@ -254,7 +254,7 @@ export class PatientFormDialogComponent {
           name: v.name,
           email: v.email,
           password: v.password || undefined,
-          assignedDoctorId: v.assignedDoctorId ?? undefined,
+          assignedPractitionerId: v.assignedPractitionerId ?? undefined,
           ...medical,
         } satisfies CreatePatientPayload);
 

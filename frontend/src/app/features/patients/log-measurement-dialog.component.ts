@@ -18,7 +18,7 @@ export interface LogMeasurementDialogData {
 }
 
 /**
- * ADMIN/DOCTOR quick-entry — a single data point without a full InBody PDF.
+ * ADMIN/PRACTITIONER quick-entry — a single data point without a full InBody PDF.
  * Posts to the same upsert endpoint the mobile app's manual-tracking screen
  * and Health Connect sync use; the backend forces source=manual for this
  * caller regardless of what's sent, and merges by calendar day.

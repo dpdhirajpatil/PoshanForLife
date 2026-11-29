@@ -17,7 +17,7 @@ import { ApiService } from '../../core/services/api.service';
 export interface LeadListQuery {
   stage?: LeadStage;
   search?: string;
-  /** ADMIN only — the backend hard-scopes DOCTOR callers regardless. */
+  /** ADMIN only — the backend hard-scopes PRACTITIONER callers regardless. */
   practitionerId?: string;
   source?: LeadSource;
   followupToday?: boolean;

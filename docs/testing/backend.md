@@ -59,11 +59,11 @@ Every role check is hand-written in a service, so test each endpoint as
 each role. Write one parameterised `@WebMvcTest` per controller, using
 `@WithMockUser`-style helpers or a real signed JWT from `JwtService`.
 
-Roles: **ADMIN**, **DOCTOR**, **PATIENT**, **LEAD**, **anonymous**.
+Roles: **ADMIN**, **PRACTITIONER**, **PATIENT**, **LEAD**, **anonymous**.
 "Own" means the caller's own record; "linked" means a patient assigned to
-the calling doctor through `doctor_patients`.
+the calling practitioner through `practitioner_patients`.
 
-| Endpoint group | ADMIN | DOCTOR | PATIENT | LEAD | Anonymous |
+| Endpoint group | ADMIN | PRACTITIONER | PATIENT | LEAD | Anonymous |
 |---|---|---|---|---|---|
 | `POST /auth/*` | allowed | allowed | allowed | allowed | allowed |
 | `GET /health` | allowed | allowed | allowed | allowed | allowed |
@@ -97,7 +97,7 @@ before writing the test.
 
 Extra P0 cases:
 
-- [ ] DOCTOR A asks for a patient linked only to DOCTOR B → 403 on every
+- [ ] PRACTITIONER A asks for a patient linked only to PRACTITIONER B → 403 on every
       patient-scoped endpoint (records, reports, programmes, documents).
 - [ ] PATIENT passes another patient's id in a query or body
       (`patientId=...`) → the server uses the caller's id or returns 403,
@@ -138,7 +138,7 @@ several past bugs are Postgres-specific.
 | D4 | Enum columns store the Java enum name (`MALE`, not `male`); a lowercase value must not 500 `/health-records` | P1 |
 | D5 | `reports.parsed_data` with an unknown key does not 500 `GET /reports` (`UnrecognizedPropertyException`); decide: ignore or reject at write time | P1 |
 | D6 | `health-records` with `limit=N` returns the newest N, in ascending date order (newest last) | P1 |
-| D7 | Doctor-patient link queries return only linked patients | P0 |
+| D7 | Practitioner-patient link queries return only linked patients | P0 |
 | D8 | Invoice and estimate number counters never repeat under concurrent creation | P0 |
 | D9 | Cascade and soft-delete rules: deleting a patient removes or keeps records as intended | P1 |
 
@@ -150,7 +150,7 @@ several past bugs are Postgres-specific.
 - [ ] Book in the past or outside working hours → rejected.
 - [ ] `available-slots` excludes booked and past slots.
 - [ ] Patient cancels own booking; cannot cancel another's.
-- [ ] Doctor completes an appointment; patient cannot.
+- [ ] Practitioner completes an appointment; patient cannot.
 - [ ] Video appointment has a join window; join refused outside it.
 
 ### Badges (P1)
@@ -201,10 +201,10 @@ several past bugs are Postgres-specific.
 One `@SpringBootTest(RANDOM_PORT)` class with Testcontainers and the
 `DevDataSeeder`:
 
-1. Admin signs in, creates a doctor and a patient, links them.
-2. Doctor uploads a report for the patient (storage via WireMock).
+1. Admin signs in, creates a practitioner and a patient, links them.
+2. Practitioner uploads a report for the patient (storage via WireMock).
 3. Patient signs in, sees the report and health records.
-4. Doctor creates an invoice; patient sees it as `sent`; admin marks it `paid`.
+4. Practitioner creates an invoice; patient sees it as `sent`; admin marks it `paid`.
 5. Lead self-signs up by phone OTP, requests a consultation, is converted to
    a patient.
 

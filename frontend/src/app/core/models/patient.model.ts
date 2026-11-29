@@ -1,6 +1,6 @@
 export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
 
-export interface DoctorRef {
+export interface PractitionerRef {
   id: string;
   name: string;
 }
@@ -12,7 +12,7 @@ export interface PatientSummary {
   phone: string | null;
   dateOfBirth: string | null;
   isActive: boolean;
-  assignedDoctors: DoctorRef[];
+  assignedPractitioners: PractitionerRef[];
   createdAt: string;
 }
 
@@ -55,8 +55,8 @@ export interface PatientDetail {
   heightCm: number | null;
   emergencyContact: string | null;
   medicalHistory: string | null;
-  doctorNotes: string | null;
-  assignedDoctors: DoctorRef[];
+  practitionerNotes: string | null;
+  assignedPractitioners: PractitionerRef[];
   healthRecords: HealthRecordEntry[];
   reports: unknown[];
   /** Present once on the create response when the password was auto-generated. */

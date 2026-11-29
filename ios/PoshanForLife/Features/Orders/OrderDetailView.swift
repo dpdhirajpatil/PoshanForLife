@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Full order detail: the patient, the "full patientProgramme context" the
-/// prompt calls for (catalogue item, dates, assigned doctor), every
+/// prompt calls for (catalogue item, dates, assigned practitioner), every
 /// transaction generated against this order, and a "Mark as paid" action
 /// gated behind the same confirmation dialog `OrdersView`'s swipe action uses.
 struct OrderDetailView: View {
@@ -134,8 +134,8 @@ struct OrderDetailView: View {
                     .foregroundStyle(theme.onSurface.opacity(0.7))
             }
 
-            if let doctor = programme.assignedDoctor {
-                Text("Assigned to \(doctor.name)")
+            if let practitioner = programme.assignedPractitioner {
+                Text("Assigned to \(practitioner.name)")
                     .font(.bodyFont(size: 13))
                     .foregroundStyle(theme.onSurface.opacity(0.7))
             }

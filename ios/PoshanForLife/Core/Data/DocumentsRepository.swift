@@ -10,7 +10,7 @@ protocol DocumentsRepository: AnyObject {
 }
 
 /// `GET /documents` is scoped server-side exactly like `/leads` and
-/// `/patients`: a DOCTOR caller sees only documents tied to their own
+/// `/patients`: a PRACTITIONER caller sees only documents tied to their own
 /// leads/patients, an ADMIN sees all. A PATIENT caller additionally has
 /// `type` force-overridden to `invoice` and `patientId` force-set to their
 /// own id regardless of what's sent — see `DashboardRepository.unpaidInvoices`

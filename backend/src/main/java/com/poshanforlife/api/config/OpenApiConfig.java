@@ -18,7 +18,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Poshan for Life API")
-                        .description("Admin/Doctor portal API")
+                        .description("Admin/Practitioner portal API")
                         .version("v1"))
                 .components(new Components().addSecuritySchemes(BEARER_SCHEME,
                         new SecurityScheme()

@@ -16,7 +16,7 @@ protocol ProgrammesRepository: AnyObject {
 /// **What this endpoint does not give you:** `catalogueItem` is a
 /// `ServiceRefDto` (id, name, serviceCode, duration) with **no description**.
 /// The full description lives on the catalogue item, and
-/// `/api/v1/catalogue/{type}` is class-level `@AdminOrDoctor` — a PATIENT
+/// `/api/v1/catalogue/{type}` is class-level `@AdminOrPractitioner` — a PATIENT
 /// caller gets `403 INSUFFICIENT_ROLE`, verified live. So the detail screen
 /// shows the assignment's own facts and never a service blurb.
 ///

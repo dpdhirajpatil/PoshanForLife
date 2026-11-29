@@ -16,15 +16,15 @@ public interface LeadActivityRepository extends JpaRepository<LeadActivity, UUID
     @EntityGraph(attributePaths = {"createdBy"})
     List<LeadActivity> findByLeadIdOrderByCreatedAtAsc(UUID leadId);
 
-    /** Recent activities of one type, newest first — used for the dashboard feed. doctorId null = unfiltered. */
+    /** Recent activities of one type, newest first — used for the dashboard feed. practitionerId null = unfiltered. */
     @EntityGraph(attributePaths = {"lead"})
     @Query("""
             select la from LeadActivity la
             where la.activityType = :type
-              and (:doctorId is null or la.lead.assignedPractitioner.id = :doctorId)
+              and (:practitionerId is null or la.lead.assignedPractitioner.id = :practitionerId)
             order by la.createdAt desc
             """)
     List<LeadActivity> findRecentByType(@Param("type") LeadActivityType type,
-                                        @Param("doctorId") UUID doctorId,
+                                        @Param("practitionerId") UUID practitionerId,
                                         Pageable pageable);
 }

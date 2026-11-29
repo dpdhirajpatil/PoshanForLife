@@ -41,7 +41,7 @@ interface ReportApi {
         @Body body: UpdateReportRequest,
     ): Response<ApiResponse<ReportDetailDto>>
 
-    /** Manual (non-INBODY) report record — ADMIN+DOCTOR only, per backend prompt 09. */
+    /** Manual (non-INBODY) report record — ADMIN+PRACTITIONER only, per backend prompt 09. */
     @POST("api/v1/reports")
     suspend fun create(@Body body: CreateReportRequest): Response<ApiResponse<ReportDetailDto>>
 

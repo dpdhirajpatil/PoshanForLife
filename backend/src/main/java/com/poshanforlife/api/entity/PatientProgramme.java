@@ -69,10 +69,10 @@ public class PatientProgramme extends BaseEntity {
     @JoinColumn(name = "assigned_by")
     private User assignedBy;
 
-    /** Optional appointment-style tracking: which doctor delivers the service. */
+    /** Optional appointment-style tracking: which practitioner delivers the service. */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "assigned_doctor_id")
-    private User assignedDoctor;
+    @JoinColumn(name = "assigned_practitioner_id")
+    private User assignedPractitioner;
 
     /** The referenced catalogue item's id, whichever column is set. */
     public UUID itemId() {

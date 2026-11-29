@@ -106,8 +106,8 @@ struct RootView: View {
         case .lead:
             LeadTabView().appTheme(LeadTheme.self)
 
-        case .doctor:
-            // Practitioner in every label; DOCTOR on the wire.
+        case .practitioner:
+            // Practitioner in every label; PRACTITIONER on the wire.
             PractitionerTabView().appTheme(StaffTheme.self)
 
         case .admin:

@@ -70,15 +70,15 @@ import { OrdersService } from './orders.service';
                 <span class="muted">· assignment {{ pp.status }}</span>
               </span>
             </div>
-            @if (pp.assignedBy || pp.assignedDoctor) {
+            @if (pp.assignedBy || pp.assignedPractitioner) {
               <div class="row">
                 <span class="label">Assigned</span>
                 <span>
                   @if (pp.assignedBy) {
                     by {{ pp.assignedBy.name }}
                   }
-                  @if (pp.assignedDoctor) {
-                    <span class="muted">· doctor {{ pp.assignedDoctor.name }}</span>
+                  @if (pp.assignedPractitioner) {
+                    <span class="muted">· practitioner {{ pp.assignedPractitioner.name }}</span>
                   }
                 </span>
               </div>

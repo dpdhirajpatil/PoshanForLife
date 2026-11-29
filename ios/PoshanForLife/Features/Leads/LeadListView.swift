@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Reused unmodified for Practitioner and Admin — `GET /leads` is scoped
-/// server-side (DOCTOR sees only their own, ADMIN sees all), so there's no
+/// server-side (PRACTITIONER sees only their own, ADMIN sees all), so there's no
 /// role param here at all, same shape as Android reusing one screen across
 /// both nav graphs.
 struct LeadListView: View {

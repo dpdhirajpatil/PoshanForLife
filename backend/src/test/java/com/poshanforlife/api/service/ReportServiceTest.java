@@ -15,7 +15,7 @@ import com.poshanforlife.api.entity.User;
 import com.poshanforlife.api.exception.ApiException;
 import com.poshanforlife.api.exception.OcrExtractionException;
 import com.poshanforlife.api.exception.ResourceNotFoundException;
-import com.poshanforlife.api.repository.DoctorPatientRepository;
+import com.poshanforlife.api.repository.PractitionerPatientRepository;
 import com.poshanforlife.api.repository.HealthRecordRepository;
 import com.poshanforlife.api.repository.ReportRepository;
 import com.poshanforlife.api.repository.UserRepository;
@@ -61,7 +61,7 @@ class ReportServiceTest {
     @Mock
     private UserRepository userRepository;
     @Mock
-    private DoctorPatientRepository doctorPatientRepository;
+    private PractitionerPatientRepository practitionerPatientRepository;
     @Mock
     private ReportStorageService reportStorageService;
     @Mock
@@ -74,32 +74,32 @@ class ReportServiceTest {
     private ReportService reportService;
 
     private User admin;
-    private User doctor;
+    private User practitioner;
     private User patient;
     private User otherPatient;
     private AuthenticatedUser adminCaller;
-    private AuthenticatedUser doctorCaller;
+    private AuthenticatedUser practitionerCaller;
     private AuthenticatedUser patientCaller;
 
     @BeforeEach
     void setUp() {
         reportService = new ReportService(reportRepository, healthRecordRepository, userRepository,
-                doctorPatientRepository, reportStorageService, pdfTextExtractionService,
+                practitionerPatientRepository, reportStorageService, pdfTextExtractionService,
                 anthropicExtractionService, notificationService);
 
         admin = newUser("Admin", Role.ADMIN);
-        doctor = newUser("Dr Priya", Role.DOCTOR);
+        practitioner = newUser("Dr Priya", Role.PRACTITIONER);
         patient = newUser("Pat Kumar", Role.PATIENT);
         otherPatient = newUser("Someone Else", Role.PATIENT);
         adminCaller = new AuthenticatedUser(admin.getId().toString(), "admin@poshan.test", Role.ADMIN);
-        doctorCaller = new AuthenticatedUser(doctor.getId().toString(), "doctor@poshan.test", Role.DOCTOR);
+        practitionerCaller = new AuthenticatedUser(practitioner.getId().toString(), "practitioner@poshan.test", Role.PRACTITIONER);
         patientCaller = new AuthenticatedUser(patient.getId().toString(), "patient@poshan.test", Role.PATIENT);
 
         lenient().when(userRepository.getReferenceById(admin.getId())).thenReturn(admin);
-        lenient().when(userRepository.getReferenceById(doctor.getId())).thenReturn(doctor);
+        lenient().when(userRepository.getReferenceById(practitioner.getId())).thenReturn(practitioner);
         // upload() loads the creator with a real fetch (see ReportService.upload).
         lenient().when(userRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
-        lenient().when(userRepository.findById(doctor.getId())).thenReturn(Optional.of(doctor));
+        lenient().when(userRepository.findById(practitioner.getId())).thenReturn(Optional.of(practitioner));
         lenient().when(userRepository.findById(patient.getId()))
                 .thenReturn(Optional.of(patient));
         lenient().when(reportRepository.save(any(Report.class))).thenAnswer(inv -> withId(inv.getArgument(0)));
@@ -121,24 +121,24 @@ class ReportServiceTest {
     }
 
     @Test
-    void doctorCannotCreateReportForUnassignedPatient() {
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+    void practitionerCannotCreateReportForUnassignedPatient() {
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(false);
         CreateReportRequest request = new CreateReportRequest(patient.getId(), "Blood panel",
                 ReportType.LAB, null);
 
-        assertThatThrownBy(() -> reportService.create(request, doctorCaller))
+        assertThatThrownBy(() -> reportService.create(request, practitionerCaller))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     @Test
-    void doctorCanCreateReportForAssignedPatient() {
-        when(doctorPatientRepository.existsByDoctorIdAndPatientId(doctor.getId(), patient.getId()))
+    void practitionerCanCreateReportForAssignedPatient() {
+        when(practitionerPatientRepository.existsByPractitionerIdAndPatientId(practitioner.getId(), patient.getId()))
                 .thenReturn(true);
         CreateReportRequest request = new CreateReportRequest(patient.getId(), "Blood panel",
                 ReportType.LAB, null);
 
-        ReportDetailDto dto = reportService.create(request, doctorCaller);
+        ReportDetailDto dto = reportService.create(request, practitionerCaller);
 
         assertThat(dto.status()).isEqualTo(ReportStatus.DONE);
     }
@@ -151,7 +151,7 @@ class ReportServiceTest {
         ReportDetailDto dto = reportService.get(report.getId(), patientCaller);
 
         assertThat(dto.id()).isEqualTo(report.getId().toString());
-        verify(doctorPatientRepository, never()).existsByDoctorIdAndPatientId(any(), any());
+        verify(practitionerPatientRepository, never()).existsByPractitionerIdAndPatientId(any(), any());
     }
 
     @Test
