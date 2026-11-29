@@ -31,6 +31,14 @@ enum UITestBackend {
         try await login(email: adminEmail).token
     }
 
+    /// Public self-signup: creates a LEAD account (plus its lead record).
+    static func signUpLead(name: String, email: String, password: String) async throws {
+        let json = try await call("auth/signup", method: "POST", body: ["name": name, "email": email, "password": password])
+        guard json["success"] as? Bool == true else {
+            throw Failure(description: "signup failed for \(email): \(json)")
+        }
+    }
+
     // MARK: Leads
 
     static func leadId(forEmail email: String, token: String) async throws -> String {
@@ -104,6 +112,74 @@ enum UITestBackend {
     /// Best effort: the backend refuses to delete an item that has assignments.
     static func deleteCatalogueItem(type: String, id: String, token: String) async {
         _ = try? await call("catalogue/\(type)/\(id)", method: "DELETE", token: token)
+    }
+
+    // MARK: Products
+
+    static func createProductSegment(name: String, token: String) async throws -> String {
+        let json = try await call("products/segments", method: "POST", body: ["name": name], token: token)
+        guard let id = (json["data"] as? [String: Any])?["id"] as? String else {
+            throw Failure(description: "create segment failed: \(json)")
+        }
+        return id
+    }
+
+    /// Ids of segments whose name contains `fragment` (for cleaning up a
+    /// segment the UI created).
+    static func productSegmentIds(nameContaining fragment: String, token: String) async throws -> [String] {
+        let json = try await call("products/segments?includeArchived=true", token: token)
+        return ((json["data"] as? [[String: Any]]) ?? [])
+            .filter { ($0["name"] as? String)?.contains(fragment) == true }
+            .compactMap { $0["id"] as? String }
+    }
+
+    static func createProduct(segmentId: String, name: String, description: String? = nil,
+                              priceInr: Double? = nil, status: String, token: String) async throws -> String {
+        var body: [String: Any] = ["segmentId": segmentId, "name": name, "status": status]
+        if let description { body["description"] = description }
+        if let priceInr { body["priceInr"] = priceInr }
+        let json = try await call("products", method: "POST", body: body, token: token)
+        guard let id = (json["data"] as? [String: Any])?["id"] as? String else {
+            throw Failure(description: "create product failed: \(json)")
+        }
+        return id
+    }
+
+    static func productIds(nameContaining fragment: String, token: String) async throws -> [String] {
+        let query = fragment.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? fragment
+        let json = try await call("products?search=\(query)&limit=100", token: token)
+        let items = ((json["data"] as? [String: Any])?["products"] as? [[String: Any]]) ?? []
+        return items.compactMap { $0["id"] as? String }
+    }
+
+    /// Uploads a small solid-colour PNG (to the dev storage bucket the local
+    /// backend is configured with).
+    static func uploadProductImage(productId: String, png: Data, token: String) async throws {
+        let boundary = "Boundary-\(UUID().uuidString)"
+        var body = Data()
+        body.append("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"test.png\"\r\nContent-Type: image/png\r\n\r\n".data(using: .utf8)!)
+        body.append(png)
+        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+        var request = URLRequest(url: URL(string: "products/\(productId)/upload-image", relativeTo: base)!)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        request.httpBody = body
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let json = (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        guard json["success"] as? Bool == true else {
+            throw Failure(description: "image upload failed: \(json)")
+        }
+    }
+
+    /// Best effort, for teardown. Products go first: a segment with products
+    /// can't be deleted.
+    static func deleteProduct(id: String, token: String) async {
+        _ = try? await call("products/\(id)", method: "DELETE", token: token)
+    }
+
+    static func deleteProductSegment(id: String, token: String) async {
+        _ = try? await call("products/segments/\(id)", method: "DELETE", token: token)
     }
 
     // MARK: Transport

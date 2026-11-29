@@ -67,7 +67,7 @@ struct PractitionerTabView: View {
     }
 }
 
-/// The overflow destinations: Orders, Transactions, Products, Invoices, Settings.
+/// The overflow destinations: Orders, Transactions, Catalogue, Products, Invoices, Settings.
 struct PractitionerMoreScreen: View {
     @Environment(\.appTheme) private var theme
     @EnvironmentObject private var container: AppContainer
@@ -75,6 +75,7 @@ struct PractitionerMoreScreen: View {
     private static let items: [MenuRowItem] = [
         MenuRowItem(title: "Orders", systemImage: "shippingbox.fill"),
         MenuRowItem(title: "Transactions", systemImage: "creditcard.fill"),
+        MenuRowItem(title: "Catalogue", systemImage: "square.stack.3d.up.fill"),
         MenuRowItem(title: "Products", systemImage: "bag.fill"),
         MenuRowItem(title: "Invoices", systemImage: "doc.text.fill"),
         MenuRowItem(title: "Settings", systemImage: "gearshape.fill"),
@@ -93,8 +94,10 @@ struct PractitionerMoreScreen: View {
         .navigationDestination(for: MenuRowItem.self) { item in
             if item.title == "Settings" {
                 SettingsView(themePreferenceStore: container.themePreferenceStore)
-            } else if item.title == "Products" {
+            } else if item.title == "Catalogue" {
                 CatalogueView(repository: container.catalogueRepository, isAdmin: false)
+            } else if item.title == "Products" {
+                ProductsView(repository: container.productsRepository, isAdmin: false)
             } else if item.title == "Orders" {
                 OrdersView(repository: container.ordersRepository)
             } else if item.title == "Transactions" {

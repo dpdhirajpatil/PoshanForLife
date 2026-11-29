@@ -27,7 +27,7 @@ extension XCTestCase {
         // `NavigationStack` over a settings-style list, so "Settings" (with
         // sign-out) sits directly on the root screen instead of behind More.
         let adminRoot = app.navigationBars["Admin"]
-        // A lead has four tabs and no More: Profile (with sign-out) is a tab.
+        // A lead has no More tab: Profile (with sign-out) is one of its tabs.
         let leadProfile = app.tabBars.buttons["Profile"]
         let deadline = Date().addingTimeInterval(25)
 

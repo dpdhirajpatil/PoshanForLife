@@ -48,7 +48,7 @@ final class CatalogueUITests: XCTestCase {
         signOutIfSignedIn(app)
         signInAsAdmin()
 
-        app.staticTexts["Products"].tap()
+        app.staticTexts["Catalogue"].tap()
         XCTAssertTrue(app.navigationBars["Catalogue"].waitForExistence(timeout: 10), "Catalogue screen never appeared")
 
         // Programmes segment is the default — the seeded item should render
@@ -122,7 +122,7 @@ final class CatalogueUITests: XCTestCase {
         signIn(app, email: "testdoc1@example.com", password: "Admin@123", expecting: "Patients")
 
         app.tabBars.buttons["More"].tap()
-        app.staticTexts["Products"].tap()
+        app.staticTexts["Catalogue"].tap()
         XCTAssertTrue(app.navigationBars["Catalogue"].waitForExistence(timeout: 10))
 
         XCTAssertTrue(app.staticTexts["12-Week Weight Loss Programme"].waitForExistence(timeout: 10))

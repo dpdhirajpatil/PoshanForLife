@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// So five is a hard ceiling, and the fifth is ours: Profile moves inside it,
 /// alongside Appointments and Badges. Same shape `PractitionerTabView`
-/// already uses, and where Products goes when it arrives — never a sixth tab.
+/// already uses, and where Products lives (IOS-21) — never a sixth tab.
 struct PatientTabView: View {
     @Environment(\.appTheme) private var theme
     @EnvironmentObject private var container: AppContainer
@@ -69,7 +69,6 @@ struct PatientTabView: View {
 
 /// The patient's overflow destinations, built explicitly so they stay on-theme
 /// — see this file's header for why SwiftUI's automatic version isn't usable.
-/// Products joins this list when it arrives.
 struct PatientMoreScreen: View {
     @Environment(\.appTheme) private var theme
     @EnvironmentObject private var container: AppContainer
@@ -89,6 +88,12 @@ struct PatientMoreScreen: View {
                 BadgesView(repository: container.badgesRepository, profile: container.dashboardRepository)
             } label: {
                 MenuRow(item: MenuRowItem(title: "Badges", systemImage: "trophy.fill"))
+            }
+
+            NavigationLink {
+                ProductsView(repository: container.productsRepository, isAdmin: false)
+            } label: {
+                MenuRow(item: MenuRowItem(title: "Products", systemImage: "bag.fill"))
             }
 
             NavigationLink {

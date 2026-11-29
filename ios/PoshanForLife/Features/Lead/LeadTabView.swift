@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Lead bottom navigation — four tabs only: Home · Track · Goals · Profile.
+/// Lead bottom navigation: Home · Track · Goals · Products · Profile.
 /// Matching the Android `LeadNavGraph`, where everything else is deliberately
 /// disabled for this role rather than hidden behind More; a Lead is a
-/// pre-conversion account with minimal permissions.
+/// pre-conversion account with minimal permissions. Products (IOS-21) is
+/// read-only browse, and five tabs is the ceiling before SwiftUI collapses
+/// the overflow into its unthemed system "More" list.
 struct LeadTabView: View {
     @Environment(\.appTheme) private var theme
     @EnvironmentObject private var container: AppContainer
@@ -45,6 +47,11 @@ struct LeadTabView: View {
                 GoalsView(store: container.goalsStore)
             }
             .tabItem { Label("Goals", systemImage: "target") }
+
+            NavigationStack {
+                ProductsView(repository: container.productsRepository, isAdmin: false)
+            }
+            .tabItem { Label("Products", systemImage: "bag.fill") }
 
             NavigationStack {
                 ProfileView(healthKit: container.healthKitManager, themePreferenceStore: container.themePreferenceStore)

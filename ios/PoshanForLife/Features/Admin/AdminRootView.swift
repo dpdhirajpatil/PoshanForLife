@@ -17,6 +17,7 @@ struct AdminRootView: View {
         MenuRowItem(title: "Leads", systemImage: "person.badge.plus"),
         MenuRowItem(title: "Orders", systemImage: "shippingbox.fill"),
         MenuRowItem(title: "Transactions", systemImage: "creditcard.fill"),
+        MenuRowItem(title: "Catalogue", systemImage: "square.stack.3d.up.fill"),
         MenuRowItem(title: "Products", systemImage: "bag.fill"),
         MenuRowItem(title: "Invoices", systemImage: "doc.text.fill"),
         MenuRowItem(title: "Settings", systemImage: "gearshape.fill"),
@@ -54,8 +55,12 @@ struct AdminRootView: View {
                     )
                 } else if item.title == "Leads" {
                     LeadListView(repository: container.leadsRepository)
-                } else if item.title == "Products" {
+                } else if item.title == "Catalogue" {
+                    // Services (programmes, sessions, challenges).
                     CatalogueView(repository: container.catalogueRepository, isAdmin: true)
+                } else if item.title == "Products" {
+                    // The physical product line (IOS-21).
+                    ProductsView(repository: container.productsRepository, isAdmin: true)
                 } else if item.title == "Orders" {
                     OrdersView(repository: container.ordersRepository)
                 } else if item.title == "Transactions" {
