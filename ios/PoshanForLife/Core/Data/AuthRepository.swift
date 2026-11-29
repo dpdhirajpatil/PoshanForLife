@@ -20,6 +20,10 @@ protocol AuthRepository: AnyObject {
     func requestOtp(phone: String, purpose: OtpPurpose) async -> Result<OtpRequestResponse, APIError>
     /// Verifies a code. SIGNUP needs `name`; LOGIN ignores it. Persists tokens on success.
     func verifyOtp(phone: String, otp: String, purpose: OtpPurpose, name: String?) async -> Result<AuthResponse, APIError>
+    /// ADD_PHONE: verifies a code for the signed-in user and marks the number
+    /// verified on their account. Sends the current bearer token; no new
+    /// tokens come back, so the session is untouched.
+    func linkPhone(phone: String, otp: String) async -> Result<Void, APIError>
     /// Re-reads the signed-in user from the backend.
     func loadCurrentUser() async -> Result<User, APIError>
     /// Re-issues the token pair so the access token carries the user's current
@@ -47,11 +51,18 @@ struct SignupRequest: Encodable {
     let healthGoal: String?
 }
 
-/// Mirrors the backend's `OtpPurpose`. ADD_PHONE (linking a number from
-/// settings) isn't offered on iOS yet, so only the two sign-in purposes exist.
+/// Mirrors the backend's `OtpPurpose`. ADD_PHONE links a number to the
+/// signed-in account from Profile (IOS-23) and needs the bearer token.
 enum OtpPurpose: String, Encodable {
     case signup = "SIGNUP"
     case login = "LOGIN"
+    case addPhone = "ADD_PHONE"
+}
+
+/// ADD_PHONE's verify response: the usual `AuthResponse` shape with null
+/// tokens. Only the user is read, and only to confirm the call worked.
+private struct LinkPhoneResponse: Decodable {
+    let user: User
 }
 
 private struct OtpRequestBody: Encodable {
@@ -98,7 +109,13 @@ final class AuthRepositoryImpl: AuthRepository {
     }
 
     func requestOtp(phone: String, purpose: OtpPurpose) async -> Result<OtpRequestResponse, APIError> {
-        guard let endpoint = Self.publicPost("auth/otp/request", OtpRequestBody(phone: phone, purpose: purpose)) else {
+        // ADD_PHONE is the one purpose the backend requires a signed-in caller for.
+        guard let endpoint = try? Endpoint.json(
+            path: "auth/otp/request",
+            method: .post,
+            body: OtpRequestBody(phone: phone, purpose: purpose),
+            requiresAuth: purpose == .addPhone
+        ) else {
             return .failure(.transport(code: "ENCODING_ERROR", message: "Could not build the request"))
         }
         return await client.send(endpoint)
@@ -109,6 +126,19 @@ final class AuthRepositoryImpl: AuthRepository {
             path: "auth/otp/verify",
             body: OtpVerifyBody(phone: phone, otp: otp, purpose: purpose, name: name)
         )
+    }
+
+    func linkPhone(phone: String, otp: String) async -> Result<Void, APIError> {
+        guard let endpoint = try? Endpoint.json(
+            path: "auth/otp/verify",
+            method: .post,
+            body: OtpVerifyBody(phone: phone, otp: otp, purpose: .addPhone, name: nil),
+            requiresAuth: true
+        ) else {
+            return .failure(.transport(code: "ENCODING_ERROR", message: "Could not build the request"))
+        }
+        let result: Result<LinkPhoneResponse, APIError> = await client.send(endpoint)
+        return result.map { _ in () }
     }
 
     private static func publicPost<Body: Encodable>(_ path: String, _ body: Body) -> Endpoint? {

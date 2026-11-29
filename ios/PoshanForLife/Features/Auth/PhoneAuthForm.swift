@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// The login screen's Phone tab: number → 6-digit code → signed in. A new
-/// number is offered sign-up in place, which also asks for a name.
+/// Number → 6-digit code. On the login screen's Phone tab it signs in (a new
+/// number is offered sign-up in place, which also asks for a name); in
+/// Profile's "Link phone number" sheet it links the number (IOS-23). Which
+/// one is the view model's mode.
 struct PhoneAuthForm: View {
 
     @ObservedObject var viewModel: PhoneAuthViewModel
@@ -52,7 +54,7 @@ struct PhoneAuthForm: View {
                 isEnabled: !viewModel.isLoading && !viewModel.phone.isEmpty
             ) {
                 focusedField = nil
-                Task { await viewModel.sendOtp(purpose: .login) }
+                Task { await viewModel.sendOtp(purpose: viewModel.isLinking ? .addPhone : .login) }
             }
         }
     }
@@ -100,7 +102,7 @@ struct PhoneAuthForm: View {
             AuthInlineError(message: viewModel.error)
 
             AuthPrimaryButton(
-                title: viewModel.requiresName ? "Create account" : "Verify and sign in",
+                title: viewModel.verifyButtonTitle,
                 isLoading: viewModel.isLoading,
                 isEnabled: viewModel.canSubmitOtp
             ) {
