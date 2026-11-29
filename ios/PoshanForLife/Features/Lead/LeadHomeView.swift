@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Home for a self-signup account (LEAD): a greeting, a daily check-in streak,
-/// streak badges, the path to becoming a patient (request a consultation),
+/// Home for a self-signup account (LEAD): a greeting with a streak chip, a
+/// daily check-in card with a 7-day progress ring, streak badges (IOS-22), the path to becoming a patient (request a consultation),
 /// today's health summary (reusing the Track tab's `TrackViewModel` and
 /// `CircularProgressRing`), and a daily health tip. Mirrors Android's
 /// LeadHomeScreen.
@@ -40,12 +40,9 @@ struct LeadHomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text(firstName.isEmpty ? "Welcome" : "Hi, \(firstName)")
-                    .themedHeading(size: 28)
-                    .accessibilityIdentifier("leadGreeting")
-
+                header
                 streakCard
-                if !viewModel.badges.isEmpty { badgesRow }
+                if !viewModel.badges.isEmpty { badgesSection }
                 consultationCard
                 TodaysSummaryCard(trackViewModel: trackViewModel)
                 HealthTipCard()
@@ -67,72 +64,73 @@ struct LeadHomeView: View {
         }
     }
 
+    /// Greeting with the streak chip top-right (IOS-22).
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text(firstName.isEmpty ? "Welcome" : "Hi, \(firstName)")
+                .themedHeading(size: 28)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier("leadGreeting")
+            Spacer(minLength: 8)
+            if let streak = viewModel.streak {
+                StreakChip(days: streak.currentStreak)
+            }
+        }
+    }
+
     private var streakCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 16) {
-                ZStack {
-                    Circle().stroke(theme.onSurface.opacity(0.12), lineWidth: 8)
-                    Circle()
-                        .trim(from: 0, to: CGFloat(viewModel.streak?.percentComplete ?? 0) / 100)
-                        .stroke(theme.primary, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(viewModel.streak?.currentStreak ?? 0)")
-                        .font(.displayFont(.bold, size: 22))
-                        .foregroundStyle(theme.onSurface)
-                }
-                .frame(width: 64, height: 64)
+                StreakProgressRing(percentComplete: viewModel.streak?.percentComplete ?? 0)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Day streak")
+                    Text("Your 7-day goal")
                         .font(.displayFont(.semibold, size: 17))
                         .foregroundStyle(theme.onSurface)
-                    Text("Best: \(viewModel.streak?.longestStreak ?? 0) days")
+                    Text(streakSubtitle)
                         .font(.bodyFont(size: 14))
                         .foregroundStyle(theme.onSurface.opacity(0.7))
+                        .accessibilityIdentifier("streak-subtitle")
                 }
-                Spacer()
+                Spacer(minLength: 0)
             }
 
-            Text("Log your health data daily to build your streak.")
+            Text("Check in once a day to build your streak.")
                 .font(.bodyFont(size: 14))
                 .foregroundStyle(theme.onSurface.opacity(0.8))
 
-            AuthPrimaryButton(
-                title: viewModel.checkedInToday ? "Checked in today" : "Check in today",
+            CheckInButton(
+                checkedIn: viewModel.checkedInToday,
                 isLoading: viewModel.isCheckingIn,
                 isEnabled: !viewModel.checkedInToday && !viewModel.isCheckingIn && !viewModel.isLoading
             ) {
                 Task { await viewModel.checkIn() }
+            }
+
+            if let message = viewModel.checkInError {
+                Text(message)
+                    .font(.bodyFont(size: 13))
+                    .foregroundStyle(theme.error)
             }
         }
         .padding(16)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private var badgesRow: some View {
+    private var streakSubtitle: String {
+        let current = viewModel.streak?.currentStreak ?? 0
+        let best = viewModel.streak?.longestStreak ?? 0
+        let days = current == 1 ? "1 day" : "\(current) days"
+        return best > current ? "\(days) in a row · best \(best)" : "\(days) in a row"
+    }
+
+    private var badgesSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Badges")
                 .font(.displayFont(.semibold, size: 17))
                 .foregroundStyle(theme.onBackground)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(viewModel.badges) { badge in
-                        VStack(spacing: 6) {
-                            Image(systemName: badge.earned ? "rosette" : "lock.fill")
-                                .font(.system(size: 26))
-                                .foregroundStyle(badge.earned ? theme.primary : theme.onSurface.opacity(0.35))
-                            Text(badge.name)
-                                .font(.bodyFont(size: 12))
-                                .multilineTextAlignment(.center)
-                                .foregroundStyle(theme.onSurface.opacity(badge.earned ? 1 : 0.6))
-                        }
-                        .frame(width: 88, height: 88)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .accessibilityElement(children: .combine)
-                        .accessibilityLabel("\(badge.name), \(badge.earned ? "earned" : "not yet earned")")
-                    }
-                }
-            }
+            BadgeRow(badges: viewModel.badges)
         }
     }
 
@@ -157,6 +155,39 @@ struct LeadHomeView: View {
         }
         .padding(16)
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+// MARK: - Check-in button
+
+/// Brand-green fill whatever the appearance, per the IOS-22 spec; navy text
+/// on lime reads in both light and dark. Disabled once today is done.
+private struct CheckInButton: View {
+    let checkedIn: Bool
+    let isLoading: Bool
+    let isEnabled: Bool
+    let action: () -> Void
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if isLoading {
+                    ProgressView().tint(Color.brandNavyDarkest)
+                } else {
+                    Image(systemName: checkedIn ? "checkmark.circle.fill" : "flame.fill")
+                    Text(checkedIn ? "Checked in today" : "Check in today")
+                        .font(.displayFont(.semibold, size: 16))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .foregroundStyle(Color.brandNavyDarkest)
+        .background(Color.brandGreen.opacity(isEnabled || isLoading ? 1 : 0.45), in: RoundedCornerShape())
+        .disabled(!isEnabled)
+        // Without this the SF Symbol's own label is read first ("Fire, …").
+        .accessibilityLabel(checkedIn ? "Checked in today" : "Check in today")
+        .accessibilityIdentifier("check-in")
     }
 }
 

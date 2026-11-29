@@ -8,6 +8,8 @@ final class LeadHomeViewModel: ObservableObject {
     @Published private(set) var streak: LeadStreak?
     @Published private(set) var badges: [PatientBadgeStatus] = []
     @Published private(set) var isCheckingIn = false
+    /// Set when a check-in fails, so the tap isn't silently lost.
+    @Published private(set) var checkInError: String?
 
     private let repository: LeadSelfRepository
 
@@ -38,7 +40,11 @@ final class LeadHomeViewModel: ObservableObject {
     func checkIn() async {
         guard !checkedInToday, !isCheckingIn else { return }
         isCheckingIn = true
-        if case .success(let value) = await repository.checkIn() { streak = value }
+        checkInError = nil
+        switch await repository.checkIn() {
+        case .success(let value): streak = value
+        case .failure(let error): checkInError = error.message
+        }
         isCheckingIn = false
         // A check-in can earn a badge server-side, so refresh the row.
         if case .success(let value) = await repository.badges() { badges = value }

@@ -85,7 +85,23 @@ struct RootView: View {
     private func signedIn(_ user: User) -> some View {
         switch user.role {
         case .patient:
-            PatientTabView().appTheme(PatientTheme.self)
+            // IOS-22: a Lead just converted while the app was open sees one
+            // welcome screen, already in PatientTheme, before the tabs. It
+            // softens the re-theme into a "graduation" instead of a surprise.
+            Group {
+                if authViewModel.pendingConversionWelcomeUserId == user.id {
+                    ConversionWelcomeView(firstName: user.name.split(separator: " ").first.map(String.init) ?? "") {
+                        withAnimation(.easeInOut(duration: 0.4)) {
+                            authViewModel.finishConversionWelcome()
+                        }
+                    }
+                    .transition(.opacity)
+                } else {
+                    PatientTabView()
+                        .transition(.opacity)
+                }
+            }
+            .appTheme(PatientTheme.self)
 
         case .lead:
             LeadTabView().appTheme(LeadTheme.self)

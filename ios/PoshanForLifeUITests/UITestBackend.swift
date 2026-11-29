@@ -114,6 +114,25 @@ enum UITestBackend {
         _ = try? await call("catalogue/\(type)/\(id)", method: "DELETE", token: token)
     }
 
+    // MARK: Badges
+
+    /// Admin-only. Badges are global: every lead/patient sees one while it exists.
+    static func createBadge(name: String, criteriaType: String, criteriaValue: Int, token: String) async throws -> String {
+        let json = try await call("badges", method: "POST", body: [
+            "name": name, "description": "UI test badge", "iconKey": "streak",
+            "criteriaType": criteriaType, "criteriaValue": criteriaValue,
+        ], token: token)
+        guard let id = (json["data"] as? [String: Any])?["id"] as? String else {
+            throw Failure(description: "create badge failed: \(json)")
+        }
+        return id
+    }
+
+    /// Best effort; earned records cascade with it.
+    static func deleteBadge(id: String, token: String) async {
+        _ = try? await call("badges/\(id)", method: "DELETE", token: token)
+    }
+
     // MARK: Products
 
     static func createProductSegment(name: String, token: String) async throws -> String {

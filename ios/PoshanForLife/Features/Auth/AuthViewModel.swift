@@ -36,11 +36,23 @@ final class AuthViewModel: ObservableObject {
     @Published private(set) var isSigningUp = false
     @Published var signupErrorMessage: String?
 
+    /// IOS-22: the id of a user whose Lead → Patient conversion was just seen
+    /// live and who hasn't had the welcome screen yet. RootView shows
+    /// `ConversionWelcomeView` instead of the Patient tabs while this matches
+    /// the signed-in user.
+    @Published private(set) var pendingConversionWelcomeUserId: String?
+
     private let authRepository: AuthRepository
+    private let conversionWelcomeStore: ConversionWelcomeStore
     private var cancellables = Set<AnyCancellable>()
 
-    init(authRepository: AuthRepository, sessionExpired: AnyPublisher<Void, Never>) {
+    init(
+        authRepository: AuthRepository,
+        sessionExpired: AnyPublisher<Void, Never>,
+        conversionWelcomeStore: ConversionWelcomeStore = ConversionWelcomeStore()
+    ) {
         self.authRepository = authRepository
+        self.conversionWelcomeStore = conversionWelcomeStore
 
         // The client has already cleared the Keychain by the time this fires;
         // all that's left is to move the UI. RootView observes `state`, so no
@@ -89,6 +101,12 @@ final class AuthViewModel: ObservableObject {
 
         if fresh.role != current.role {
             await authRepository.refreshTokens()
+        }
+        // Only a conversion observed live gets the welcome, as on Android: a
+        // cold launch that's already PATIENT never had a Lead moment here.
+        if current.role == .lead, fresh.role == .patient,
+           !conversionWelcomeStore.hasSeen(userId: fresh.id) {
+            pendingConversionWelcomeUserId = fresh.id
         }
         if fresh != stillCurrent {
             state = .loggedIn(fresh)
@@ -144,7 +162,15 @@ final class AuthViewModel: ObservableObject {
         state = .loggedIn(user)
     }
 
+    /// "Continue" on the welcome: never show it to this user again.
+    func finishConversionWelcome() {
+        guard let userId = pendingConversionWelcomeUserId else { return }
+        conversionWelcomeStore.markSeen(userId: userId)
+        pendingConversionWelcomeUserId = nil
+    }
+
     func signOut() {
+        pendingConversionWelcomeUserId = nil
         authRepository.logout()
         email = ""
         password = ""

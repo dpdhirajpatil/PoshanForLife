@@ -19,7 +19,20 @@ final class SelfSignupUITests: XCTestCase {
         signOutIfSignedIn(app)
     }
 
-    func testEmailSignupLandsOnLeadHomeAndRequestsConsultation() throws {
+    @MainActor
+    func testEmailSignupLandsOnLeadHomeAndRequestsConsultation() async throws {
+        // IOS-22: two temporary streak badges, one earned by the first
+        // check-in and one that stays locked.
+        let admin = try await UITestBackend.adminToken()
+        let firstDay = try await UITestBackend.createBadge(
+            name: "IOS22 First day \(stamp)", criteriaType: "streak_days", criteriaValue: 1, token: admin)
+        let month = try await UITestBackend.createBadge(
+            name: "IOS22 Month \(stamp)", criteriaType: "streak_days", criteriaValue: 30, token: admin)
+        addTeardownBlock {
+            await UITestBackend.deleteBadge(id: firstDay, token: admin)
+            await UITestBackend.deleteBadge(id: month, token: admin)
+        }
+
         app.buttons["Don't have an account? Sign up"].tap()
 
         let name = app.textFields["signup.name"]
@@ -41,11 +54,31 @@ final class SelfSignupUITests: XCTestCase {
         app.buttons["Create account"].tap()
         assertOnLeadHome(offersToSavePassword: true)
 
+        // IOS-22 gamification: streak chip, progress ring, badge row.
+        let chip = app.descendants(matching: .any)["streak-chip"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "no streak chip in the header")
+        XCTAssertEqual(chip.label, "0 day streak")
+        let ring = app.descendants(matching: .any)["streak-progress-ring"]
+        XCTAssertEqual(ring.value as? String, "0 percent")
+        let firstDayBadge = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "IOS22 First day \(stamp)")).firstMatch
+        XCTAssertTrue(firstDayBadge.waitForExistence(timeout: 10), "streak badge missing from the badge row")
+        XCTAssertTrue(firstDayBadge.label.hasSuffix("locked"), "a fresh lead hasn't earned it yet")
+        snapshot("ios22-01-lead-home-before-check-in")
+
         // Daily check-in.
         let checkIn = app.buttons["Check in today"]
         XCTAssertTrue(checkIn.waitForExistence(timeout: 15), "check-in button never appeared")
         checkIn.tap()
         XCTAssertTrue(app.buttons["Checked in today"].waitForExistence(timeout: 15), "check-in never registered")
+        XCTAssertTrue(waitForLabel(chip, "1 day streak"), "chip didn't count the check-in")
+        // 1 of the 7-day target, rounded server-side.
+        XCTAssertEqual(ring.value as? String, "14 percent")
+        XCTAssertTrue(waitForLabel(firstDayBadge, "IOS22 First day \(stamp), earned"), "first-day badge wasn't earned")
+        let monthBadge = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH %@", "IOS22 Month \(stamp)")).firstMatch
+        XCTAssertTrue(monthBadge.label.hasSuffix("locked"), "the 30-day badge must stay locked")
+        snapshot("ios22-02-lead-home-after-check-in")
 
         // Request a consultation.
         app.buttons["requestConsultation"].tap()
@@ -119,7 +152,7 @@ final class SelfSignupUITests: XCTestCase {
             let notNow = app.buttons["Not Now"]
             if notNow.waitForExistence(timeout: 10) { notNow.tap() }
         }
-        for tab in ["Home", "Track", "Goals", "Profile"] {
+        for tab in ["Home", "Track", "Goals", "Products", "Profile"] {
             XCTAssertTrue(app.tabBars.buttons[tab].exists, "lead tab \(tab) missing")
         }
         XCTAssertFalse(app.tabBars.buttons["More"].exists, "lead should not get the patient tab bar")
@@ -169,9 +202,17 @@ final class SelfSignupUITests: XCTestCase {
             sleep(2)
             app.activate()
 
+            // IOS-22: one welcome screen first, then the Patient tabs.
+            let welcome = app.staticTexts["conversion-welcome-title"]
+            XCTAssertTrue(welcome.waitForExistence(timeout: 30), "no conversion welcome after resuming")
+            XCTAssertTrue(welcome.label.lowercased().contains("officially a patient"), "got \(welcome.label)")
+            XCTAssertFalse(app.tabBars.buttons["Programmes"].exists, "tabs shouldn't show under the welcome")
+            snapshot("ios22-03-conversion-welcome")
+            app.buttons["conversion-welcome-continue"].tap()
+
             XCTAssertTrue(
                 app.tabBars.buttons["Programmes"].waitForExistence(timeout: 30),
-                "app never switched to the Patient tab bar after resuming"
+                "app never switched to the Patient tab bar after the welcome"
             )
             XCTAssertFalse(app.tabBars.buttons["Goals"].exists, "Lead tab bar still showing after conversion")
 
@@ -184,6 +225,35 @@ final class SelfSignupUITests: XCTestCase {
                     .waitForExistence(timeout: 20),
                 "Reports never loaded; the access token probably still carries the LEAD role"
             )
+
+            // Exactly once: not on the next resume, and not on a fresh sign-in.
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            app.activate()
+            XCTAssertTrue(app.tabBars.buttons["Programmes"].waitForExistence(timeout: 15))
+            XCTAssertFalse(app.staticTexts["conversion-welcome-title"].waitForExistence(timeout: 3),
+                           "welcome came back on a later resume")
+
+            signOutIfSignedIn(app)
+            signIn(app, email: email, password: "Signup\(stamp)1", expecting: "Programmes")
+            XCTAssertFalse(app.staticTexts["conversion-welcome-title"].exists,
+                           "welcome came back on a later sign-in")
         }
+    }
+
+    private func snapshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func waitForLabel(_ element: XCUIElement, _ label: String, timeout: TimeInterval = 15) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists && element.label == label { return true }
+            usleep(200_000)
+        }
+        return false
     }
 }
